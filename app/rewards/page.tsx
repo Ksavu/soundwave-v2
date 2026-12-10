@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import RewardsClient from '@/components/RewardsClient'
+import EarnTable from '@/components/EarnTable'
 import { getSessionProfile } from '@/lib/supabase/server'
 import { POINTS, level } from '@/lib/types'
 
@@ -11,13 +12,35 @@ export default async function RewardsPage() {
   const { data: items } = await sb.from('reward_items').select('*').order('sort')
   if (!user || !profile) return (
     <div className="container">
-      <p className="eyebrow">Votune rewards</p>
+      <div className="eyebrow">Votune rewards</div>
       <h1>{POINTS} &amp; Rewards Store</h1>
-      <p className="muted">Earn {POINTS} by discovering music: saving, voting, subscribing, sharing and listening all the way through.</p>
-      <div className="grid three" style={{ marginTop: 16 }}>{(items ?? []).map(i => (
-        <div className="card" key={i.id}><p className="eyebrow">{i.tag}</p><h3>{i.title}</h3><p className="muted small-text">{i.description}</p><b>{i.cost} {POINTS}</b></div>
+      <p className="muted lead">Earn {POINTS} through verified music discovery. Points have no cash value and never buy chart ranks.</p>
+      <div className="stats-4">
+        <div className="stat"><strong>0</strong><span>Available {POINTS}</span></div>
+        <div className="stat"><strong>Listener</strong><span>Level (0% to 500)</span><i className="lvbar"><b style={{ width: '0%' }} /></i></div>
+        <div className="stat"><strong>+50</strong><span>Welcome bonus on sign-up</span></div>
+        <div className="stat"><strong>0</strong><span>Rewards redeemed</span></div>
+      </div>
+      <div className="two-col" style={{ marginTop: 18 }}>
+      <EarnTable />
+      <section className="glass-card">
+        <h3 style={{ marginBottom: 6 }}>Daily Discovery Challenges</h3>
+        {[['Vote for a track in this week’s chart', 15], ['Save 2 tracks to My Music', 20], ['Share a release link', 15]].map(([t, p]) => (
+          <div className="track-row" key={t as string}>
+            <div className="track-meta"><b>{t}</b><span>+{p} {POINTS}</span></div>
+            <Link href="/login?mode=signup&next=/rewards" className="btn tiny primary">Sign up to claim</Link>
+          </div>
+        ))}
+        <p className="muted small-text" style={{ marginTop: 10 }}>Levels: Listener → Supporter (500) → Insider (2,000) → Elite (5,000) → Legend (15,000).</p>
+      </section>
+      </div>
+      <h2>Rewards Store</h2>
+      <div className="grid three" style={{ marginTop: 12 }}>{(items ?? []).map(i => (
+        <div className="glass-card reward" key={i.id}>
+          <div className="eyebrow">{i.tag}</div><h3>{i.title}</h3><p className="muted small-text">{i.description}</p>
+          <div className="row-between"><b>{i.cost} {POINTS}</b><Link href="/login?mode=signup&next=/rewards" className="btn tiny">Join to redeem</Link></div>
+        </div>
       ))}</div>
-      <Link className="btn primary" style={{ marginTop: 18 }} href="/login?mode=signup&next=/rewards">Join to start earning</Link>
     </div>
   )
   const [{ data: pts }, { data: challenges }, { data: redemptions }, { data: history }] = await Promise.all([
@@ -29,7 +52,7 @@ export default async function RewardsPage() {
   const lv = level(pts?.lifetime ?? 0)
   return (
     <div className="container">
-      <p className="eyebrow">Votune rewards</p>
+      <div className="eyebrow">Votune rewards</div>
       <h1>{POINTS} &amp; Rewards Store</h1>
       <p className="muted">Earn {POINTS} through real music discovery. Points have no cash value and never buy chart positions.</p>
       <div className="stats-4">
@@ -41,15 +64,8 @@ export default async function RewardsPage() {
       <RewardsClient challenges={challenges ?? []} items={items ?? []} available={pts?.available ?? 0}
         owned={(redemptions ?? []).filter(r => r.status !== 'cancelled').map(r => r.item_id)} />
       <div className="two-col" style={{ marginTop: 22 }}>
-        <section className="card">
-          <h3>How to earn</h3>
-          <ul className="earn-list">
-            <li><b>+50</b> finishing sign-up</li><li><b>+5</b> saving a track</li><li><b>+5</b> voting in the weekly chart</li>
-            <li><b>+5</b> subscribing to an artist</li><li><b>+2</b> listening to a track all the way through</li>
-            <li><b>+10</b> sharing a release (3 per day)</li><li><b>+25</b> publishing your own release</li>
-          </ul>
-        </section>
-        <section className="card">
+        <EarnTable />
+        <section className="glass-card">
           <h3>Recent activity</h3>
           <div className="list">{(history ?? []).map((h, i) => (
             <div className="list-row row-between" key={i}><span>{h.reason}</span><b className={h.points < 0 ? 'neg' : 'pos'}>{h.points > 0 ? '+' : ''}{h.points}</b></div>

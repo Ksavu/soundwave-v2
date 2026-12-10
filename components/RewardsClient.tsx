@@ -30,26 +30,26 @@ export default function RewardsClient({ challenges, items, available, owned }: {
   return (
     <>
       {msg && <p className="notice">{msg}</p>}
-      <section className="card" style={{ marginTop: 18 }}>
-        <h3>Daily discovery challenges</h3>
+      <section className="glass-card" style={{ marginTop: 18 }}>
+        <h3 style={{ marginBottom: 6 }}>Daily Discovery Challenges</h3>
         {challenges.map(c => (
-          <div className="list-row row-between" key={c.id}>
-            <div><b>{c.title}</b><div className="muted small-text">+{c.points} {POINTS}{!c.done && !c.claimed ? ' · not done yet today' : ''}</div></div>
-            <button className={`btn ${c.claimed ? 'ghost' : 'primary'} sm`} disabled={c.claimed || !c.done || busy === c.id} onClick={() => claim(c.id)}>
+          <div className="track-row" key={c.id}>
+            <div className="track-meta"><b>{c.title}</b><span>+{c.points} {POINTS}{!c.done && !c.claimed ? ' · not done yet today' : ''}</span></div>
+            <button className={`btn tiny ${c.claimed ? 'selected' : 'primary'}`} disabled={c.claimed || !c.done || busy === c.id} onClick={() => claim(c.id)}>
               {c.claimed ? '✓ Claimed' : `Claim +${c.points}`}
             </button>
           </div>
         ))}
       </section>
-      <h2>Rewards store</h2>
-      <div className="grid three">
+      <h2>Rewards Store</h2>
+      <div className="grid three" style={{ marginTop: 12 }}>
         {items.map(it => {
           const have = owned.includes(it.id) && it.kind !== 'fulfil'
           return (
-            <div className="card reward" key={it.id}>
-              <p className="eyebrow">{it.tag}</p><h3>{it.title}</h3><p className="muted small-text">{it.description}</p>
+            <div className="glass-card reward" key={it.id}>
+              <div className="eyebrow">{it.tag}</div><h3>{it.title}</h3><p className="muted small-text">{it.description}</p>
               <div className="row-between"><b>{it.cost} {POINTS}</b>
-                <button className={`btn sm ${available >= it.cost && !have ? 'primary' : 'ghost'}`} disabled={have || available < it.cost || busy === it.id} onClick={() => redeem(it)}>
+                <button className={`btn tiny ${available >= it.cost && !have ? 'primary' : ''}`} disabled={have || available < it.cost || busy === it.id} onClick={() => redeem(it)}>
                   {have ? '✓ Owned' : 'Redeem'}
                 </button>
               </div>

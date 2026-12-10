@@ -9,7 +9,7 @@ export default async function LivePage() {
   const { sb, user, profile } = await getSessionProfile()
   const head = (
     <>
-      <p className="eyebrow">Votune Live</p>
+      <div className="eyebrow">Votune Live</div>
       <h1>Go live. Earn the stage.</h1>
       <p className="muted">Live listening sessions unlock when you reach <b>500 subscribers and 100 listener hours</b> in the last 90 days — or with a verified Creator Pro / Plus plan.</p>
     </>
@@ -26,13 +26,13 @@ export default async function LivePage() {
     <div className="container">
       {head}
       <div className="two-col" style={{ marginTop: 18 }}>
-        <section className="card">
+        <section className="glass-card">
           <h3>Your creator metrics</h3>
           <div className="meter"><div className="row-between"><span>Subscribers</span><b>{f} / 500</b></div><i><b style={{ width: `${Math.min(100, f / 5)}%` }} /></i></div>
           <div className="meter"><div className="row-between"><span>Listener hours (90 days)</span><b>{h} / 100</b></div><i><b style={{ width: `${Math.min(100, h)}%` }} /></i></div>
           <p className="muted small-text">Plan: <b>{el?.plan ?? 'Free'}</b></p>
         </section>
-        <section className="card">
+        <section className="glass-card">
           <p className="eyebrow">Verification status</p>
           <h2 style={{ margin: '6px 0' }}>{status}</h2>
           <p className="muted small-text">Organic milestone: <b>{el?.milestone_ok ? 'Qualified' : 'Needs 500 subscribers & 100 hours'}</b></p>
