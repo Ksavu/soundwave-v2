@@ -14,7 +14,7 @@ export default async function LivePage() {
       <p className="muted">Live listening sessions unlock when you reach <b>500 subscribers and 100 listener hours</b> in the last 90 days — or with a verified Creator Pro / Plus plan.</p>
     </>
   )
-  if (!user || !profile) return <div className="page">{head}<Link className="btn primary" style={{ marginTop: 16 }} href="/login?mode=signup&next=/live">Sign up as a creator</Link></div>
+  if (!user || !profile) return <div className="container">{head}<Link className="btn primary" style={{ marginTop: 16 }} href="/login?mode=signup&next=/live">Sign up as a creator</Link></div>
   const [{ data: e }, { data: req }] = await Promise.all([
     sb.rpc('live_eligibility').single(),
     sb.from('live_requests').select('status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -23,7 +23,7 @@ export default async function LivePage() {
   const f = Number(el?.followers ?? 0), h = Number(el?.listener_hours ?? 0)
   const status = profile.live_enabled ? 'Approved — Live is enabled' : req?.status === 'pending' ? 'Verification requested' : req?.status === 'rejected' ? 'Not approved yet' : 'Not requested'
   return (
-    <div className="page">
+    <div className="container">
       {head}
       <div className="two-col" style={{ marginTop: 18 }}>
         <section className="card">

@@ -1,20 +1,23 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type Hls from 'hls.js'
 import { mediaSrc, posterUrl, type FeedTrack } from '@/lib/types'
 import { supabaseBrowser } from '@/lib/supabase/client'
 import Visualizer from './Visualizer'
 
-type Props = { track: FeedTrack; active: boolean; muted: boolean; userId: string | null; onTap: () => void; onProgress?: (pct: number) => void }
+type Props = {
+  track: FeedTrack; active: boolean; muted: boolean; userId: string | null; playing: boolean
+  onProgress?: (pct: number) => void; onPlayingChange?: (p: boolean) => void; showViz?: boolean
+}
 
 /**
- * One reel's media. Only mounted for the active reel and its neighbours (max 3 media elements alive).
- * Plays Mux HLS, or a direct audio file for demo tracks. Audio-only releases show cover art + visualizer.
+ * One reel's media, full-bleed like the demo: the artwork or video fills the whole card (no square crop).
+ * Only mounted for the active reel and its neighbours (max 3 media elements alive).
+ * Plays Mux HLS, or a direct audio file for demo tracks.
  */
-export default function ReelVideo({ track, active, muted, userId, onTap, onProgress }: Props) {
+export default function ReelVideo({ track, active, muted, userId, playing, onProgress, onPlayingChange, showViz = true }: Props) {
   const ref = useRef<HTMLVideoElement>(null)
   const watched = useRef({ ms: 0, last: 0, completed: false })
-  const [playing, setPlaying] = useState(false)
   const poster = posterUrl(track)
   const src = track.locked ? null : mediaSrc(track)
   const audioOnly = track.is_audio || !src || src.kind === 'file'
@@ -39,7 +42,7 @@ export default function ReelVideo({ track, active, muted, userId, onTap, onProgr
     if (active) {
       watched.current = { ms: 0, last: performance.now(), completed: false }
       v.currentTime = 0
-      v.play().catch(() => { v.muted = true; v.play().catch(() => {}) })
+      v.play().catch(() => { v.muted = true; v.play().catch(() => onPlayingChange?.(false)) })
       return () => {
         v.pause()
         const w = watched.current
@@ -52,17 +55,15 @@ export default function ReelVideo({ track, active, muted, userId, onTap, onProgr
   }, [active, track.id, userId, !!src])
 
   return (
-    <div className="reel-media" onClick={onTap}>
-      {audioOnly && poster && <>
-        <img className="reel-backdrop" src={poster} alt="" aria-hidden />
-        <img className="reel-cover" src={poster} alt={`${track.title} artwork`} />
-      </>}
-      {audioOnly && !track.locked && active && <Visualizer className="reel-viz" style={track.visual_style ?? 'bars'} color={track.visual_color ?? '#a27cff'} playing={playing} />}
+    <div className="reel-media">
+      {audioOnly && poster && <img className={`tt-bg ${playing ? 'zoom' : ''}`} src={poster} alt={`${track.title} artwork`} />}
+      {audioOnly && !poster && <div className="tt-bg tt-ph">♪</div>}
+      {showViz && audioOnly && !track.locked && active && <Visualizer className="reel-viz" style={track.visual_style ?? 'bars'} color={track.visual_color ?? '#a27cff'} playing={playing} />}
       {src && (
-        <video ref={ref} className={audioOnly ? 'audio-only' : ''} poster={audioOnly ? undefined : poster ?? undefined}
+        <video ref={ref} className={audioOnly ? 'audio-only' : 'tt-video'} poster={audioOnly ? undefined : poster ?? undefined}
           playsInline loop muted={muted} preload={active ? 'auto' : 'metadata'}
-          onPause={() => { setPlaying(false); const w = watched.current; if (w.last) { w.ms += performance.now() - w.last; w.last = 0 } }}
-          onPlay={() => { setPlaying(true); watched.current.last = performance.now() }}
+          onPause={() => { onPlayingChange?.(false); const w = watched.current; if (w.last) { w.ms += performance.now() - w.last; w.last = 0 } }}
+          onPlay={() => { onPlayingChange?.(true); watched.current.last = performance.now() }}
           onTimeUpdate={e => {
             const v = e.currentTarget
             if (!v.duration) return

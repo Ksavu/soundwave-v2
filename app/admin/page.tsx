@@ -20,7 +20,7 @@ export default async function AdminPage() {
   ])
   const h = (x: unknown) => (x as { handle: string } | null)?.handle ?? '?'
   return (
-    <div className="page">
+    <div className="container">
       <h1>Moderation</h1>
       <p className="muted">{reports?.length ?? 0} open reports</p>
       <div className="list">

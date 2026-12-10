@@ -27,7 +27,7 @@ export default async function ArtistPage({ params }: P) {
   const own = user?.id === p.id
   const list = (tracks ?? []) as Track[]
   return (
-    <div className="page profile">
+    <div className="container profile">
       <div className="banner" style={p.banner_url ? { backgroundImage: `url(${p.banner_url})` } : undefined} />
       <div className="profile-head">
         {p.avatar_url ? <img src={p.avatar_url} alt="" className="avatar-lg" /> : <div className="avatar-lg">{p.name.slice(0, 1).toUpperCase()}</div>}

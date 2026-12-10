@@ -33,10 +33,10 @@ export default async function TrackPage({ params }: P) {
   const { data: track } = await sb.from('tracks').select('*').eq('id', id).single()
   if (!track) notFound()
   if (track.status !== 'live') return (
-    <div className="page"><h1>{track.title}</h1><p className="muted">{track.status === 'processing' ? 'Still processing — check back in a minute.' : 'This track is not available.'}</p></div>
+    <div className="container"><h1>{track.title}</h1><p className="muted">{track.status === 'processing' ? 'Still processing — check back in a minute.' : 'This track is not available.'}</p></div>
   )
   const { data: rest } = await sb.rpc('get_feed', { p_limit: 8, p_offset: 0 })
   const list = [track as Track, ...((rest ?? []) as Track[]).filter(t => t.id !== id)]
   const hydrated = await hydrate(sb, list, user?.id ?? null)
-  return <Reels initial={hydrated} userId={user?.id ?? null} feedOffset={8} showTabs={false} />
+  return <div className="reels-mode"><Reels initial={hydrated} userId={user?.id ?? null} feedOffset={8} showTabs={false} /></div>
 }

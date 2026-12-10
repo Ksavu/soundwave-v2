@@ -10,7 +10,7 @@ export default async function RewardsPage() {
   const { sb, user, profile } = await getSessionProfile()
   const { data: items } = await sb.from('reward_items').select('*').order('sort')
   if (!user || !profile) return (
-    <div className="page">
+    <div className="container">
       <p className="eyebrow">Votune rewards</p>
       <h1>{POINTS} &amp; Rewards Store</h1>
       <p className="muted">Earn {POINTS} by discovering music: saving, voting, subscribing, sharing and listening all the way through.</p>
@@ -28,7 +28,7 @@ export default async function RewardsPage() {
   ])
   const lv = level(pts?.lifetime ?? 0)
   return (
-    <div className="page">
+    <div className="container">
       <p className="eyebrow">Votune rewards</p>
       <h1>{POINTS} &amp; Rewards Store</h1>
       <p className="muted">Earn {POINTS} through real music discovery. Points have no cash value and never buy chart positions.</p>

@@ -7,7 +7,7 @@ export default async function ResetPasswordPage() {
   const { user } = await getSessionProfile()
   if (!user) redirect('/login?error=reset')
   return (
-    <div className="page narrow">
+    <div className="container narrow">
       <h1>Set a new password</h1>
       <ResetPasswordForm />
     </div>

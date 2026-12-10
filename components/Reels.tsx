@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import ReelVideo from './ReelVideo'
 import CommentsSheet from './CommentsSheet'
 import ReportSheet from './ReportSheet'
-import GenrePicker from './GenrePicker'
+import GenreSheet from './GenreSheet'
 import { GENRES, POINTS, posterUrl, type FeedTrack, type Track } from '@/lib/types'
 import { supabaseBrowser } from '@/lib/supabase/client'
 import { awardedSince, hydrate } from '@/lib/feed'
@@ -13,43 +13,43 @@ import { awardedSince, hydrate } from '@/lib/feed'
 type Mode = 'foryou' | 'subscribed'
 type Props = {
   initial: FeedTrack[]; userId: string | null; feedOffset?: number
-  mode?: Mode; genres?: string[] | null      // genres = explicit filter (from URL) or null = profile default
-  myGenres?: string[]                        // what the genre picker starts with
+  mode?: Mode; genres?: string[] | null   // explicit filter used for loading more (null = profile/cookie default)
+  myGenres?: string[]                     // what "Genres (N)" shows and the genre sheet starts with
+  variant?: 'page' | 'card'               // page = TikTok Reels page; card = featured player on Discover
   showTabs?: boolean
-  embedded?: boolean                         // inside the desktop home instead of full screen
 }
-type Sheet = { kind: 'comments' | 'more' | 'rate' | 'genres'; track?: FeedTrack } | null
+type Sheet = { kind: 'comments' | 'more' | 'rate'; track: FeedTrack } | { kind: 'genres' } | null
 
 const fmt = (n: number) => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(Math.round(n))
 
-export default function Reels({ initial, userId, feedOffset = initial.length, mode = 'foryou', genres = null, myGenres = [], showTabs = true, embedded = false }: Props) {
+export default function Reels({ initial, userId, feedOffset = initial.length, mode = 'foryou', genres = null, myGenres = [], variant = 'page', showTabs = true }: Props) {
   const [tracks, setTracks] = useState(initial)
   const [active, setActive] = useState(0)
   const [muted, setMuted] = useState(true)
-  const [paused, setPaused] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
   const [sheet, setSheet] = useState<Sheet>(null)
   const [toast, setToast] = useState('')
-  const [pickGenres, setPickGenres] = useState<string[]>(myGenres.length ? myGenres : [...GENRES])
   const box = useRef<HTMLDivElement>(null)
   const offset = useRef(feedOffset)
   const loading = useRef(false)
   const done = useRef(false)
   const router = useRouter()
   const sb = supabaseBrowser()
+  const pickGenres = myGenres.length ? myGenres : [...GENRES]
 
   useEffect(() => { setTracks(initial); offset.current = feedOffset; done.current = false; setActive(0); box.current?.scrollTo(0, 0) }, [initial, feedOffset])
 
-  const flash = (s: string) => { setToast(s); setTimeout(() => setToast(''), 2000) }
+  const flash = (s: string) => { setToast(s); setTimeout(() => setToast(''), 2200) }
   const requireAuth = () => {
     if (userId) return true
     router.push('/login?mode=signup&next=' + encodeURIComponent(location.pathname + location.search))
     return false
   }
-  const showPoints = async (since: string, fallback: string) => {
+  const showPoints = async (since: string, label: string) => {
     if (!userId) return
     const pts = await awardedSince(sb, userId, since)
-    flash(pts > 0 ? `+${pts} ${POINTS} · ${fallback}` : fallback)
+    flash(pts > 0 ? `+${pts} ${POINTS} · ${label}` : label)
   }
   const sinceIso = () => new Date(Date.now() - 1500).toISOString()
 
@@ -57,9 +57,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
     const root = box.current
     if (!root) return
     const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) {
-        setActive(Number((e.target as HTMLElement).dataset.i)); setPaused(false); setProgress(0)
-      }
+      for (const e of entries) if (e.isIntersecting) { setActive(Number((e.target as HTMLElement).dataset.i)); setProgress(0) }
     }, { root, threshold: 0.6 })
     root.querySelectorAll('[data-i]').forEach(el => io.observe(el))
     return () => io.disconnect()
@@ -78,17 +76,17 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
   }, [sb, userId, mode, genres])
   useEffect(() => { if (active >= tracks.length - 3) loadMore() }, [active, tracks.length, loadMore])
 
+  const go = useCallback((d: number) => box.current?.children[active + d]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [active])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (sheet || (e.target as HTMLElement).closest('input,textarea,select')) return
-      const go = (d: number) => box.current?.children[active + d]?.scrollIntoView({ behavior: 'smooth' })
       if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(-1) }
       if (e.key === 'm') setMuted(m => !m)
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [active, sheet])
+  }, [go, sheet])
 
   const patch = (id: string, p: Partial<FeedTrack>) => setTracks(ts => ts.map(t => t.id === id ? { ...t, ...p } : t))
 
@@ -103,9 +101,9 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
       ? await sb.from(table).delete().eq('user_id', userId!).eq('track_id', t.id)
       : await sb.from(table).insert({ user_id: userId, track_id: t.id })
     if (error) { patch(t.id, { liked: t.liked, likes: t.likes, saved: t.saved, voted: t.voted, week_votes: t.week_votes }); return flash('Something went wrong') }
-    if (on) { if (kind === 'save') flash('Removed from your library'); return }
-    if (kind === 'save') showPoints(since, 'Saved to your library')
-    if (kind === 'vote') showPoints(since, 'Vote counted for this week’s chart')
+    if (on) { flash(kind === 'save' ? 'Removed from My Music' : kind === 'vote' ? 'Vote removed' : 'Like removed'); return }
+    if (kind === 'save') showPoints(since, 'Added to My Music')
+    if (kind === 'vote') showPoints(since, 'Voted in the community chart')
   }
 
   async function follow(t: FeedTrack) {
@@ -119,11 +117,9 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
       : await sb.from('follows').insert({ follower_id: userId, artist_id: t.artist_id })
     if (error) { setTracks(ts => ts.map(x => x.artist_id === t.artist_id ? { ...x, following: on } : x)); return flash('Something went wrong') }
     if (on) {
-      // lose access to VIP drops again
       setTracks(ts => ts.map(x => x.artist_id === t.artist_id && x.vip ? { ...x, locked: true, playback_id: null } : x))
       return flash(`Unsubscribed from @${t.artist.handle}`)
     }
-    // unlock this artist's VIP drops
     const vipIds = tracks.filter(x => x.artist_id === t.artist_id && x.vip).map(x => x.id)
     if (vipIds.length) {
       const { data } = await sb.from('vip_media').select('track_id,playback_id').in('track_id', vipIds)
@@ -154,7 +150,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
     const url = `${location.origin}/t/${t.id}`
     try {
       if (navigator.share) await navigator.share({ title: `${t.artist.name} — ${t.title}`, url })
-      else { await navigator.clipboard.writeText(url) }
+      else await navigator.clipboard.writeText(url)
     } catch { return }
     if (userId) {
       const { data } = await sb.rpc('log_share', { p_track: t.id })
@@ -162,144 +158,133 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
     } else flash('Link copied')
   }
 
-  async function saveGenres() {
-    if (!pickGenres.length) return flash('Pick at least one genre')
-    setSheet(null)
-    if (userId) {
-      await sb.from('profiles').update({ genres: pickGenres }).eq('id', userId)
-      const q = new URLSearchParams(location.search); q.delete('g')
-      router.replace('/?' + q.toString(), { scroll: false }); router.refresh()
-    } else {
-      const q = new URLSearchParams(location.search)
-      if (pickGenres.length === GENRES.length) q.delete('g'); else q.set('g', pickGenres.join(','))
-      router.replace('/?' + q.toString(), { scroll: false })
-    }
-  }
-
   function tap() {
-    if (muted) { setMuted(false); return }
     const v = box.current?.querySelector<HTMLVideoElement>(`[data-i="${active}"] video`)
     if (!v) return
-    if (v.paused) { v.play(); setPaused(false) } else { v.pause(); setPaused(true) }
+    if (muted) { setMuted(false); if (v.paused) v.play().catch(() => {}); return }
+    if (v.paused) v.play().catch(() => {}); else v.pause()
   }
 
+  const genreLabel = pickGenres.length === GENRES.length ? 'All genres' : `${pickGenres.length} Genres`
   const tabs = showTabs && (
-    <div className="feed-tabs">
-      <Link scroll={false} href={`/?feed=subscribed${genres ? '&g=' + encodeURIComponent(genres.join(',')) : ''}`} className={mode === 'subscribed' ? 'on' : ''} onClick={e => { if (!userId) { e.preventDefault(); requireAuth() } }}>Subscribed</Link>
-      <Link scroll={false} href={`/${genres ? '?g=' + encodeURIComponent(genres.join(',')) : ''}`} className={mode === 'foryou' ? 'on' : ''}>For You</Link>
-      <button className="genre-btn" onClick={() => setSheet({ kind: 'genres' })} aria-label="Choose genres">☷</button>
+    <div className="tt-floating-header">
+      <Link scroll={false} href="/reels?feed=subscribed" className={mode === 'subscribed' ? 'active' : ''} onClick={e => { if (!userId) { e.preventDefault(); requireAuth() } }}>Subscribed</Link>
+      <Link scroll={false} href="/reels" className={mode === 'foryou' ? 'active' : ''}>For You</Link>
+      <button onClick={() => setSheet({ kind: 'genres' })}>☷ {genreLabel}</button>
     </div>
   )
-
-  const wrap = (children: React.ReactNode) => <div className={`reels-wrap ${embedded ? 'embedded' : ''}`}>{children}</div>
-
-  if (!tracks.length) return wrap(
-    <div className="empty-feed">
-      {tabs}
-      <h2>{mode === 'subscribed' ? 'Nothing from your subscriptions yet' : 'No reels in these genres yet'}</h2>
-      <p className="muted">{mode === 'subscribed' ? 'Subscribe to artists in For You and their drops land here.' : 'Try more genres, or be the first artist here.'}</p>
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-        {mode === 'subscribed' ? <Link className="btn primary" href="/">Go to For You</Link> : <button className="btn ghost" onClick={() => setSheet({ kind: 'genres' })}>Change genres</button>}
-        <Link className="btn primary" href="/upload">Upload a track</Link>
-      </div>
-      {sheet?.kind === 'genres' && genresSheet()}
-    </div>
-  )
-
-  function genresSheet() {
-    return (
+  const sheets = <>
+    {sheet?.kind === 'genres' && <GenreSheet initial={pickGenres} userId={userId} onClose={() => setSheet(null)} />}
+    {sheet?.kind === 'comments' && (
+      <CommentsSheet track={sheet.track} userId={userId} onClose={() => setSheet(null)}
+        onPosted={() => patch(sheet.track.id, { comments: sheet.track.comments + 1 })} requireAuth={requireAuth} />
+    )}
+    {sheet?.kind === 'rate' && (
       <div className="sheet-layer" onClick={() => setSheet(null)}>
-        <div className="sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Choose genres">
-          <div className="sheet-head"><b>Choose genres to hear</b><button onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
-          <div className="sheet-body"><GenrePicker value={pickGenres} onChange={setPickGenres} /></div>
-          <div className="sheet-foot"><button className="btn primary" onClick={saveGenres}>Save genres</button></div>
+        <div className="sheet small" onClick={e => e.stopPropagation()} role="dialog" aria-label="Rate">
+          <div className="sheet-head"><b>Rate “{sheet.track.title}”</b><button onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
+          <div className="stars">{[1, 2, 3, 4, 5].map(n => (
+            <button key={n} className={(sheet.track.my_rating ?? 0) >= n ? 'on' : ''} onClick={() => rate(sheet.track, n)} aria-label={`${n} stars`}>★</button>
+          ))}</div>
         </div>
       </div>
-    )
-  }
+    )}
+    {sheet?.kind === 'more' && userId && (
+      <ReportSheet targetType="track" targetId={sheet.track.id} userId={userId}
+        hideLabel={`Hide @${sheet.track.artist.handle} from my feed`} onHide={() => hide(sheet.track)}
+        onClose={() => setSheet(null)} onDone={() => { setSheet(null); flash('Thanks — our team will review it') }} />
+    )}
+    {toast && <div className="toast">{toast}</div>}
+  </>
 
-  return wrap(
-    <>
-      {tabs}
-      <div className="reels" ref={box}>
+  if (!tracks.length) return (
+    <div className={variant === 'card' ? 'reel-card' : 'tt-wrapper'}>
+      {variant === 'page' && tabs}
+      <div className="empty-feed">
+        <h3>{mode === 'subscribed' ? 'Nothing from your subscriptions yet' : 'No reels match your genres yet'}</h3>
+        <p className="muted">{mode === 'subscribed' ? 'Subscribe to artists in For You and their drops land here.' : 'Pick more genres, or be the first artist here.'}</p>
+        <div className="row-gap">
+          {mode === 'subscribed' ? <Link className="btn" href="/reels">Go to For You</Link> : <button className="btn" onClick={() => setSheet({ kind: 'genres' })}>☷ Change genres</button>}
+          <Link className="btn primary" href="/upload">＋ Upload a track</Link>
+        </div>
+      </div>
+      {sheets}
+    </div>
+  )
+
+  return (
+    <div className={variant === 'card' ? 'reel-card' : 'tt-wrapper'}>
+      {variant === 'page' && tabs}
+      <div className="tt-arrows">
+        <button className="arrow-circle" onClick={() => go(-1)} aria-label="Previous reel" disabled={active === 0}>⌃</button>
+        <button className="arrow-circle" onClick={() => go(1)} aria-label="Next reel">⌄</button>
+      </div>
+      <div className="tt-stage" ref={box}>
         {tracks.map((t, i) => {
-          const near = Math.abs(i - active) <= 1
+          const near = Math.abs(i - active) <= 1, isActive = i === active
           const poster = posterUrl(t)
+          const isPlaying = isActive && playing
           return (
-            <section className="reel" data-i={i} key={t.id}>
+            <section className={`tt-slide ${isPlaying ? 'is-playing' : 'is-paused'}`} data-i={i} key={t.id}>
               {near
-                ? <ReelVideo track={t} active={i === active} muted={muted} userId={userId} onTap={tap} onProgress={i === active ? setProgress : undefined} />
-                : <div className="reel-media">{poster && <img className="reel-backdrop" src={poster} alt="" />}</div>}
-              <div className="reel-shade" />
+                ? <ReelVideo track={t} active={isActive} muted={muted} userId={userId} playing={isPlaying}
+                    onProgress={isActive ? setProgress : undefined} onPlayingChange={isActive ? setPlaying : undefined} showViz={variant === 'page'} />
+                : <div className="reel-media">{poster && <img className="tt-bg" src={poster} alt="" />}</div>}
+              <div className="tt-vignette" />
+              <div className="tt-tap-zone" onClick={tap} />
+              {!t.locked && <div className="tt-center-play" aria-hidden>▶</div>}
+
+              {variant === 'card' && (
+                <div className="reel-top-bar">
+                  <span className="reel-pill">✦ FEATURED · {t.genre}</span>
+                  <span className="reel-pill">{t.rating != null ? `★ ${t.rating.toFixed(1)} (${t.rating_count}) · ` : ''}{i + 1} / {tracks.length}</span>
+                </div>
+              )}
+              {isActive && muted && !t.locked && <button className="unmute" onClick={tap}>🔇 Tap for sound</button>}
 
               {t.locked && (
                 <div className="vip-lock">
                   <span className="vip-tag">★ SUBSCRIBERS ONLY</span>
                   <p>Subscribe to @{t.artist.handle} to unlock this VIP drop.</p>
-                  <button className="btn primary" onClick={() => follow(t)}>🔒 Subscribe to unlock</button>
+                  <button className="btn vip-lock-btn" onClick={() => follow(t)}>🔒 Subscribe to @{t.artist.handle} to Unlock</button>
                 </div>
               )}
-              {i === active && muted && !t.locked && <button className="unmute" onClick={() => setMuted(false)}>🔇 Tap for sound</button>}
-              {i === active && paused && <div className="paused-icon" aria-hidden>▶</div>}
 
-              <div className="reel-info">
+              <div className="tt-actions">
+                <button className={`tt-act-btn ${t.liked ? 'on' : ''}`} onClick={() => toggle(t, 'like')} aria-label="Like"><span className="tt-act-circle">{t.liked ? '♥' : '♡'}</span>{fmt(t.likes)}</button>
+                <button className={`tt-act-btn ${t.voted ? 'on' : ''}`} onClick={() => toggle(t, 'vote')} aria-label="Vote"><span className="tt-act-circle">↑</span>{fmt(t.week_votes)}</button>
+                <button className={`tt-act-btn ${t.my_rating ? 'on' : ''}`} onClick={() => requireAuth() && setSheet({ kind: 'rate', track: t })} aria-label="Rate"><span className="tt-act-circle">★</span>{t.rating != null ? t.rating.toFixed(1) : 'Rate'}</button>
+                {variant === 'page' && <>
+                  <button className="tt-act-btn" onClick={() => setSheet({ kind: 'comments', track: t })} aria-label="Comments"><span className="tt-act-circle">💬</span>{fmt(t.comments)}</button>
+                  <button className={`tt-act-btn ${t.saved ? 'on' : ''}`} onClick={() => toggle(t, 'save')} aria-label="Save"><span className="tt-act-circle">{t.saved ? '✓' : '＋'}</span>{t.saved ? 'Saved' : 'Save'}</button>
+                </>}
+                <button className="tt-act-btn" onClick={() => share(t)} aria-label="Share"><span className="tt-act-circle">↗</span>Share</button>
+                <button className="tt-act-btn" onClick={() => requireAuth() && setSheet({ kind: 'more', track: t })} aria-label="Safety"><span className="tt-act-circle">⚑</span>Safety</button>
+                {variant === 'page' && <Link href={`/@${t.artist.handle}`} className="tt-disc" aria-label={`@${t.artist.handle}`}>{poster ? <img src={poster} alt="" /> : <span>♪</span>}</Link>}
+              </div>
+
+              <div className="tt-caption">
                 <div className="artist-row">
-                  <Link href={`/@${t.artist.handle}`} className="artist-link">
-                    {t.artist.avatar_url ? <img src={t.artist.avatar_url} alt="" className="av" /> : <span className="av">{t.artist.name.slice(0, 1).toUpperCase()}</span>}
-                    @{t.artist.handle}{t.artist.verified && <span className="tick" title="Verified">✓</span>}
-                  </Link>
-                  {t.artist_id !== userId && (
-                    <button className={`follow ${t.following ? 'on' : ''}`} onClick={() => follow(t)}>{t.following ? 'Subscribed' : 'Subscribe'}</button>
-                  )}
+                  <Link href={`/@${t.artist.handle}`} className="artist-handle">@{t.artist.handle}{t.artist.verified && <span className="tick" title="Verified">✓</span>}</Link>
+                  {t.artist_id !== userId && <button className={`sub-pill ${t.following ? 'subscribed' : ''}`} onClick={() => follow(t)}>{t.following ? '✓ Subscribed' : '+ Subscribe'}</button>}
                 </div>
-                <h2>{t.title}</h2>
+                <h2 className="reel-title">{t.title}</h2>
                 <div className="tags">
                   {t.vip && <span className="vip-tag">VIP</span>}
                   {t.format !== 'Single' && <span className="tag">{t.format}</span>}
                   {t.is_demo && <span className="tag demo" title="Demo content with placeholder audio">DEMO</span>}
-                  {t.rating != null && <span className="tag">★ {t.rating.toFixed(1)} ({t.rating_count})</span>}
+                  {variant === 'page' && t.rating != null && <span className="tag">★ {t.rating.toFixed(1)} ({t.rating_count})</span>}
                 </div>
-                {t.caption && <p className="caption">{t.caption}</p>}
-                <span className="genre">#{t.genre.replace(/\W/g, '')}</span>
+                {t.caption && <p className="reel-desc">{t.caption} <span className="hash">#{t.genre.replace(/\W/g, '')}</span></p>}
+                <span className="tt-sound-marquee">♪ Original Audio · {t.artist.name} — {t.title} ({t.genre})</span>
               </div>
 
-              <div className="reel-actions">
-                <button onClick={() => toggle(t, 'like')} className={t.liked ? 'on' : ''} aria-label="Like"><span>{t.liked ? '♥' : '♡'}</span>{fmt(t.likes)}</button>
-                <button onClick={() => setSheet({ kind: 'comments', track: t })} aria-label="Comments"><span>💬</span>{fmt(t.comments)}</button>
-                <button onClick={() => toggle(t, 'vote')} className={t.voted ? 'on vote' : 'vote'} aria-label="Vote for chart"><span>{t.voted ? '▲' : '△'}</span>{fmt(t.week_votes)}</button>
-                <button onClick={() => requireAuth() && setSheet({ kind: 'rate', track: t })} className={t.my_rating ? 'on rate' : 'rate'} aria-label="Rate"><span>{t.my_rating ? '★' : '☆'}</span>{t.rating != null ? t.rating.toFixed(1) : 'Rate'}</button>
-                <button onClick={() => toggle(t, 'save')} className={t.saved ? 'on' : ''} aria-label="Save"><span>{t.saved ? '✚' : '＋'}</span>{t.saved ? 'Saved' : 'Save'}</button>
-                <button onClick={() => share(t)} aria-label="Share"><span>↗</span>Share</button>
-                <button onClick={() => requireAuth() && setSheet({ kind: 'more', track: t })} aria-label="Safety options"><span>⚑</span></button>
-              </div>
-
-              {i === active && <div className="reel-progress"><i style={{ width: `${progress}%` }} /></div>}
+              {isActive && <div className="tt-progress"><i style={{ width: `${progress}%` }} /></div>}
             </section>
           )
         })}
       </div>
-
-      {sheet?.kind === 'genres' && genresSheet()}
-      {sheet?.kind === 'comments' && sheet.track && (
-        <CommentsSheet track={sheet.track} userId={userId} onClose={() => setSheet(null)}
-          onPosted={() => patch(sheet.track!.id, { comments: sheet.track!.comments + 1 })} requireAuth={requireAuth} />
-      )}
-      {sheet?.kind === 'rate' && sheet.track && (
-        <div className="sheet-layer" onClick={() => setSheet(null)}>
-          <div className="sheet small" onClick={e => e.stopPropagation()} role="dialog" aria-label="Rate">
-            <div className="sheet-head"><b>Rate “{sheet.track.title}”</b><button onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
-            <div className="stars">{[1, 2, 3, 4, 5].map(n => (
-              <button key={n} className={(sheet.track!.my_rating ?? 0) >= n ? 'on' : ''} onClick={() => rate(sheet.track!, n)} aria-label={`${n} stars`}>★</button>
-            ))}</div>
-          </div>
-        </div>
-      )}
-      {sheet?.kind === 'more' && sheet.track && userId && (
-        <ReportSheet targetType="track" targetId={sheet.track.id} userId={userId}
-          hideLabel={`Hide @${sheet.track.artist.handle} from my feed`} onHide={() => hide(sheet.track!)}
-          onClose={() => setSheet(null)} onDone={() => { setSheet(null); flash('Thanks — our team will review it') }} />
-      )}
-      {toast && <div className="toast">{toast}</div>}
-    </>
+      {sheets}
+    </div>
   )
 }

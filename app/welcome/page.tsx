@@ -11,7 +11,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   if (!user || !profile) redirect('/login?next=/welcome')
   const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : '/'
   return (
-    <div className="page narrow">
+    <div className="container narrow">
       <p className="eyebrow">Welcome to Votune</p>
       <h1>How will you use Votune?</h1>
       <p className="muted">You can switch to a creator profile any time.</p>
