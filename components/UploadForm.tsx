@@ -15,6 +15,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
   const [vColor, setVColor] = useState('#a27cff')
   const [vip, setVip] = useState(false)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [live, setLive] = useState(false)
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -40,7 +41,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
       const res = await fetch('/api/upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: f.get('title'), genre: f.get('genre'), caption: f.get('caption'), cover_url,
-          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor }),
+          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor, file_type: media.type, file_size: media.size }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
@@ -49,11 +50,18 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
         xhr.open('PUT', json.uploadUrl)
+        if (json.storage === 'r2') xhr.setRequestHeader('Content-Type', json.contentType)
         xhr.upload.onprogress = ev => ev.lengthComputable && setPct(Math.round(ev.loaded / ev.total * 100))
         xhr.onload = () => xhr.status < 300 ? resolve() : reject(new Error('Upload failed'))
         xhr.onerror = () => reject(new Error('Network error during upload'))
         xhr.send(media)
       })
+      if (json.storage === 'r2') {
+        const done = await fetch('/api/upload/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trackId: json.trackId, contentType: json.contentType }) })
+        const dj = await done.json()
+        if (!done.ok) throw new Error(dj.error || 'Could not publish')
+        setLive(true)
+      }
       setPhase('done')
     } catch (e) {
       setErr((e as Error).message || 'Upload failed'); setPhase('error')
@@ -62,14 +70,14 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
 
   if (phase === 'done') return (
     <div className="notice">
-      <b>Uploaded!</b> Your track is processing and goes live in the feed in a minute or two.
+      <b>Uploaded!</b> {live ? 'Your track is live in Reels now.' : 'Your track is processing and goes live in the feed in a minute or two.'}
       <div style={{ marginTop: 12 }}><Link className="btn primary" href={`/a/${handle}`}>View my profile</Link></div>
     </div>
   )
 
   return (
     <form onSubmit={submit} className="form">
-      <label>Video or audio file<input type="file" name="media" accept="video/*,audio/*" required /></label>
+      <label>Video or audio file <small>(MP3 / M4A / WAV audio up to 60 MB, or vertical video up to 500 MB)</small><input type="file" name="media" accept="video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,.mp3,.m4a,.wav" required /></label>
       <label>Cover art <small>(required for audio and VIP)</small><input type="file" name="cover" accept="image/*"
         onChange={e => { const file = e.target.files?.[0]; setCoverPreview(file ? URL.createObjectURL(file) : null) }} /></label>
       <label>Title<input name="title" required maxLength={90} placeholder="Track name" /></label>

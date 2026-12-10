@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 import { getSessionProfile, supabaseAdmin } from '@/lib/supabase/server'
 import { createDirectUpload } from '@/lib/mux'
+import { AUDIO_TYPES, MAX_AUDIO_BYTES, presignUpload, r2Enabled } from '@/lib/r2'
 import { GENRES } from '@/lib/types'
 
-// Step 1 of upload: create the track row + a Mux direct-upload URL.
-// The browser then PUTs the media file straight to Mux; the webhook marks it live.
+// Step 1 of upload: create the track row and a place to upload the file to.
+//  • Video, or audio when R2 isn't configured → Mux direct upload; the Mux webhook marks it live.
+//  • Audio with R2 configured → R2 presigned PUT; /api/upload/complete marks it live right away.
 export async function POST(req: Request) {
   const { sb, user, profile } = await getSessionProfile()
   if (!user || !profile) return NextResponse.json({ error: 'Sign in first' }, { status: 401 })
@@ -18,28 +20,41 @@ export async function POST(req: Request) {
   const vip = body?.vip === true
   const visual_style = ['bars', 'wave', 'ring'].includes(body?.visual_style) ? body.visual_style : 'bars'
   const visual_color = /^#[0-9a-fA-F]{6}$/.test(body?.visual_color ?? '') ? body.visual_color : '#a27cff'
+  const fileType = String(body?.file_type ?? '')
+  const fileSize = Number(body?.file_size ?? 0)
+  const isAudio = fileType.startsWith('audio/')
   if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })
-  if (vip && !cover_url) return NextResponse.json({ error: 'VIP drops need cover art' }, { status: 400 })
+  if ((vip || isAudio) && !cover_url) return NextResponse.json({ error: 'Cover art is required for audio and VIP releases' }, { status: 400 })
 
-  // simple abuse limit: max 10 uploads per 24h
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const { count } = await sb.from('tracks').select('id', { count: 'exact', head: true }).eq('artist_id', user.id).gte('created_at', since)
   if ((count ?? 0) >= 10) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
+
+  const useR2 = isAudio && r2Enabled()
+  if (useR2) {
+    if (!AUDIO_TYPES[fileType]) return NextResponse.json({ error: 'Use MP3, M4A, AAC or WAV audio' }, { status: 400 })
+    if (!fileSize || fileSize > MAX_AUDIO_BYTES) return NextResponse.json({ error: 'Audio max 60 MB' }, { status: 400 })
+  }
 
   const { data: track, error } = await sb.from('tracks')
     .insert({ artist_id: user.id, title, genre, caption, cover_url, format, vip, visual_style, visual_color, status: 'processing' })
     .select('id').single()
   if (error || !track) return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 400 })
+  const admin = supabaseAdmin()
 
   try {
+    if (profile.role !== 'artist') await admin.from('profiles').update({ role: 'artist' }).eq('id', user.id)
+    if (useR2) {
+      const key = `audio/${user.id}/${track.id}.${AUDIO_TYPES[fileType]}`
+      const uploadUrl = await presignUpload(key, fileType)
+      return NextResponse.json({ trackId: track.id, uploadUrl, storage: 'r2', contentType: fileType })
+    }
     const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin
     const { uploadId, url } = await createDirectUpload(track.id, origin)
-    const admin = supabaseAdmin()
     await admin.from('tracks').update({ mux_upload_id: uploadId }).eq('id', track.id)
-    if (profile.role !== 'artist') await admin.from('profiles').update({ role: 'artist' }).eq('id', user.id)
-    return NextResponse.json({ trackId: track.id, uploadUrl: url })
+    return NextResponse.json({ trackId: track.id, uploadUrl: url, storage: 'mux' })
   } catch (e) {
-    await supabaseAdmin().from('tracks').delete().eq('id', track.id)
+    await admin.from('tracks').delete().eq('id', track.id)
     return NextResponse.json({ error: (e as Error).message }, { status: 502 })
   }
 }

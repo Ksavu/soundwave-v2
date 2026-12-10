@@ -1,0 +1,37 @@
+import { AwsClient } from 'aws4fetch'
+
+/** Cloudflare R2 storage for audio-only uploads (cheap, no egress fees). Optional — falls back to Mux when not configured. */
+export const r2Enabled = () =>
+  !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET && process.env.R2_PUBLIC_URL)
+
+const client = () => new AwsClient({
+  accessKeyId: process.env.R2_ACCESS_KEY_ID!, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!, service: 's3', region: 'auto',
+})
+const objectUrl = (key: string) =>
+  `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET}/${key.split('/').map(encodeURIComponent).join('/')}`
+
+export const AUDIO_TYPES: Record<string, string> = {
+  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+}
+export const MAX_AUDIO_BYTES = 60 * 1024 * 1024
+
+/** A URL the browser can PUT the file to directly (valid 15 minutes). */
+export async function presignUpload(key: string, contentType: string) {
+  const url = new URL(objectUrl(key))
+  url.searchParams.set('X-Amz-Expires', '900')
+  const signed = await client().sign(new Request(url, { method: 'PUT', headers: { 'Content-Type': contentType } }), { aws: { signQuery: true } })
+  return signed.url
+}
+
+/** Confirms the upload really landed and returns its size (bytes), or null. */
+export async function headObject(key: string): Promise<number | null> {
+  const res = await client().fetch(objectUrl(key), { method: 'HEAD' })
+  if (!res.ok) return null
+  return Number(res.headers.get('content-length') ?? 0)
+}
+
+export async function deleteObject(key: string) {
+  await client().fetch(objectUrl(key), { method: 'DELETE' })
+}
+
+export const publicUrl = (key: string) => `${process.env.R2_PUBLIC_URL!.replace(/\/$/, '')}/${key}`
