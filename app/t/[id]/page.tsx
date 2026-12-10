@@ -16,9 +16,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { data: t } = await sb.from('tracks').select('*, artist:profiles!tracks_artist_id_fkey(name,handle)').eq('id', id).single()
   if (!t) return {}
   const title = `${t.artist?.name ?? t.artist?.handle} — ${t.title}`
-  const image = posterUrl(t)
+  const image = t.vip ? t.cover_url : posterUrl(t)
   return {
-    title, description: t.caption || `Listen to ${t.title} on Soundwave`,
+    title, description: t.caption || `Listen to ${t.title} on Votune`,
     openGraph: { title, description: t.caption || undefined, type: 'music.song', images: image ? [{ url: image }] : undefined },
     twitter: { card: 'summary_large_image', title, images: image ? [image] : undefined },
   }
@@ -38,5 +38,5 @@ export default async function TrackPage({ params }: P) {
   const { data: rest } = await sb.rpc('get_feed', { p_limit: 8, p_offset: 0 })
   const list = [track as Track, ...((rest ?? []) as Track[]).filter(t => t.id !== id)]
   const hydrated = await hydrate(sb, list, user?.id ?? null)
-  return <Reels initial={hydrated} userId={user?.id ?? null} feedOffset={8} />
+  return <Reels initial={hydrated} userId={user?.id ?? null} feedOffset={8} showTabs={false} />
 }

@@ -22,8 +22,11 @@ export async function POST(req: Request) {
   if (event.type === 'video.asset.ready') {
     const playback = a.playback_ids?.find(p => p.policy === 'public')?.id ?? null
     const isAudio = !(a.tracks ?? []).some(t => t.type === 'video')
+    const { data: t } = await db.from('tracks').select('vip').eq('id', trackId).single()
+    // VIP drops: the playback id goes to the subscribers-only table, never the public track row
+    if (t?.vip && playback) await db.from('vip_media').upsert({ track_id: trackId, playback_id: playback })
     await db.from('tracks').update({
-      mux_asset_id: a.id, playback_id: playback, duration: a.duration ?? null, is_audio: isAudio,
+      mux_asset_id: a.id, playback_id: t?.vip ? null : playback, duration: a.duration ?? null, is_audio: isAudio,
       status: playback ? 'live' : 'errored',
     }).eq('id', trackId).neq('status', 'removed')
   } else if (event.type === 'video.asset.errored') {

@@ -34,7 +34,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
               <span className={`rank ${i < 3 ? 'top' : ''}`}>{i + 1}</span>
               <Link href={`/t/${t.id}`} className="chart-row">
                 {img ? <img src={img} alt="" /> : <div className="tile-ph sm">♪</div>}
-                <div><b>{t.title}</b><span className="muted">@{t.artist?.handle} · {t.genre}</span></div>
+                <div><b>{t.title}{t.is_demo && <span className="tag demo sm">DEMO</span>}</b><span className="muted">@{t.artist?.handle} · {t.genre}</span></div>
               </Link>
               <span className="votes">▲ {Math.round(r.votes)}</span>
             </li>

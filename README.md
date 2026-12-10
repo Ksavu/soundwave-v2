@@ -1,4 +1,23 @@
-# Soundwave — v1 (MVP)
+# Votune (formerly Soundwave) — v1.3
+
+## Database setup — run these in the Supabase SQL editor, in order
+1. `supabase/schema.sql`
+2. `supabase/migrations/002_auth_profiles.sql`
+3. `supabase/migrations/003_features.sql` — TunePoints, rewards, challenges, ratings, VIP, Live, hide artists, genre feeds
+4. `supabase/migrations/004_demo_seed.sql` — demo artists + tracks so the app isn't empty (DEMO label, placeholder audio)
+
+Remove demo content later: Admin page → "Delete all demo content", or
+`delete from auth.users where email like '%@demo.votune.space';`
+
+## v1.3 features (ported from the soundwaves.space demo, now real)
+- Listener / Creator onboarding with genre picker (works with Google sign-in too)
+- Reels: For You / Subscribed tabs, genre filter, 1–5★ ratings, VIP subscribers-only drops, hide artist, audio visualizer
+- Discover home, weekly charts, `/@handle` artist links
+- TunePoints (server-enforced, no cash value), levels, daily challenges, rewards store
+- Live: real eligibility (500 subscribers + 100 listener hours / 90 days, or Creator Pro/Plus) + verification requests
+- Upload & Visual Studio: format (Single/EP/Album), VIP toggle, visualizer style + color
+- Admin: reports, reward deliveries, Live approvals, creator plans, verify artists, delete demo content
+
 
 Phone-first music social network: TikTok-style reels, artist profiles with subscribers, likes, comments, weekly community charts, reports and moderation.
 

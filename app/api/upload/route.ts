@@ -14,7 +14,12 @@ export async function POST(req: Request) {
   const genre = GENRES.includes(body?.genre) ? body.genre : 'Other'
   const caption = String(body?.caption ?? '').trim().slice(0, 350)
   const cover_url = typeof body?.cover_url === 'string' && body.cover_url.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL!) ? body.cover_url : null
+  const format = ['Single', 'EP', 'Album'].includes(body?.format) ? body.format : 'Single'
+  const vip = body?.vip === true
+  const visual_style = ['bars', 'wave', 'ring'].includes(body?.visual_style) ? body.visual_style : 'bars'
+  const visual_color = /^#[0-9a-fA-F]{6}$/.test(body?.visual_color ?? '') ? body.visual_color : '#a27cff'
   if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })
+  if (vip && !cover_url) return NextResponse.json({ error: 'VIP drops need cover art' }, { status: 400 })
 
   // simple abuse limit: max 10 uploads per 24h
   const since = new Date(Date.now() - 86_400_000).toISOString()
@@ -22,7 +27,7 @@ export async function POST(req: Request) {
   if ((count ?? 0) >= 10) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
 
   const { data: track, error } = await sb.from('tracks')
-    .insert({ artist_id: user.id, title, genre, caption, cover_url, status: 'processing' })
+    .insert({ artist_id: user.id, title, genre, caption, cover_url, format, vip, visual_style, visual_color, status: 'processing' })
     .select('id').single()
   if (error || !track) return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 400 })
 

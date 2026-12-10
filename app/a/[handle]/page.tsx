@@ -32,6 +32,12 @@ export default async function ArtistPage({ params }: P) {
       <div className="profile-head">
         {p.avatar_url ? <img src={p.avatar_url} alt="" className="avatar-lg" /> : <div className="avatar-lg">{p.name.slice(0, 1).toUpperCase()}</div>}
         <h1>{p.name}{p.verified && <span className="tick">✓</span>}</h1>
+        <div className="tags center">
+          <span className="tag">{p.role === 'artist' ? 'Creator' : 'Listener'}</span>
+          {p.badge === 'supporter' && <span className="tag supporter">✦ Verified Supporter</span>}
+          {p.primary_genre && <span className="tag">{p.primary_genre}</span>}
+          {p.is_demo && <span className="tag demo">DEMO</span>}
+        </div>
         <p className="muted">@{p.handle}</p>
         <div className="counts">
           <div><b>{Number(stats?.subscribers ?? 0).toLocaleString()}</b><span>Subscribers</span></div>
@@ -49,6 +55,7 @@ export default async function ArtistPage({ params }: P) {
               {img ? <img src={img} alt="" /> : <div className="tile-ph">♪</div>}
               <span className="tile-title">{t.title}</span>
               {t.status !== 'live' && <span className="badge">{t.status}</span>}
+              {t.status === 'live' && t.vip && <span className="badge">🔒 VIP</span>}
             </Link>
           )
         })}

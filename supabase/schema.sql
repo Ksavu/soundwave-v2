@@ -27,7 +27,7 @@ begin
   while exists(select 1 from profiles where handle = h) loop
     n := n + 1; h := base || n;
   end loop;
-  insert into profiles(id, handle, name) values (new.id, h, h);
+  insert into profiles(id, handle, name) values (new.id, h, h); -- replaced by migrations/002
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users

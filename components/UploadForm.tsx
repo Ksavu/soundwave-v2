@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { supabaseBrowser } from '@/lib/supabase/client'
-import { GENRES } from '@/lib/types'
+import { GENRES, POINTS } from '@/lib/types'
+import Visualizer from './Visualizer'
 
 const MAX_VIDEO = 500 * 1024 * 1024, MAX_AUDIO = 60 * 1024 * 1024, MAX_IMG = 8 * 1024 * 1024
 
@@ -10,6 +11,10 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
   const [pct, setPct] = useState(0)
   const [phase, setPhase] = useState<'form' | 'uploading' | 'done' | 'error'>('form')
   const [err, setErr] = useState('')
+  const [vStyle, setVStyle] = useState<'bars' | 'wave' | 'ring'>('bars')
+  const [vColor, setVColor] = useState('#a27cff')
+  const [vip, setVip] = useState(false)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -19,7 +24,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
     const isAudio = media?.type.startsWith('audio/')
     if (!media?.size) return setErr('Choose a video or audio file')
     if (media.size > (isAudio ? MAX_AUDIO : MAX_VIDEO)) return setErr(isAudio ? 'Audio max 60 MB' : 'Video max 500 MB')
-    if (isAudio && !cover?.size) return setErr('Audio uploads need cover art — it’s what people see in the feed')
+    if ((isAudio || vip) && !cover?.size) return setErr(vip ? 'VIP drops need cover art — it’s what non-subscribers see' : 'Audio uploads need cover art — it’s what people see in the feed')
     if (cover?.size > MAX_IMG) return setErr('Cover max 8 MB')
     setErr(''); setPhase('uploading')
 
@@ -34,7 +39,8 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
       }
       const res = await fetch('/api/upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: f.get('title'), genre: f.get('genre'), caption: f.get('caption'), cover_url }),
+        body: JSON.stringify({ title: f.get('title'), genre: f.get('genre'), caption: f.get('caption'), cover_url,
+          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
@@ -64,13 +70,33 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
   return (
     <form onSubmit={submit} className="form">
       <label>Video or audio file<input type="file" name="media" accept="video/*,audio/*" required /></label>
-      <label>Cover art <small>(required for audio)</small><input type="file" name="cover" accept="image/*" /></label>
+      <label>Cover art <small>(required for audio and VIP)</small><input type="file" name="cover" accept="image/*"
+        onChange={e => { const file = e.target.files?.[0]; setCoverPreview(file ? URL.createObjectURL(file) : null) }} /></label>
       <label>Title<input name="title" required maxLength={90} placeholder="Track name" /></label>
-      <label>Genre<select name="genre">{GENRES.map(g => <option key={g}>{g}</option>)}</select></label>
+      <div className="form-row">
+        <label>Genre<select name="genre">{GENRES.map(g => <option key={g}>{g}</option>)}</select></label>
+        <label>Format<select name="format"><option>Single</option><option>EP</option><option>Album</option></select></label>
+      </div>
       <label>Caption<textarea name="caption" maxLength={350} rows={3} placeholder="Tell listeners about it" /></label>
+      <label className="check vip-check"><input type="checkbox" checked={vip} onChange={e => setVip(e.target.checked)} />
+        <span><b>★ VIP drop — subscribers only.</b> Only people subscribed to you can play it; everyone else sees the cover and a Subscribe button.</span></label>
+
+      <div className="studio">
+        <div className="row-between"><b>Visual Studio</b><span className="muted small-text">Shown on audio-only releases</span></div>
+        <div className="studio-stage">
+          {coverPreview && <img src={coverPreview} alt="" className="studio-cover" />}
+          <Visualizer style={vStyle} color={vColor} playing className="studio-viz" />
+        </div>
+        <div className="form-row">
+          <label>Style<select value={vStyle} onChange={e => setVStyle(e.target.value as 'bars' | 'wave' | 'ring')}>
+            <option value="bars">Metro Bars</option><option value="wave">Frequency Wave</option><option value="ring">Halo Ring</option></select></label>
+          <label>Color<input type="color" value={vColor} onChange={e => setVColor(e.target.value)} className="color-input" /></label>
+        </div>
+      </div>
+
       <label className="check"><input type="checkbox" required /> I own or have licensed all rights to this music and artwork. Stolen uploads are removed and accounts banned.</label>
       {phase === 'uploading' && <div className="bar"><i style={{ width: `${pct}%` }} /><span>{pct}%</span></div>}
-      <button className="btn primary" disabled={phase === 'uploading'}>{phase === 'uploading' ? 'Uploading…' : 'Publish'}</button>
+      <button className="btn primary" disabled={phase === 'uploading'}>{phase === 'uploading' ? 'Uploading…' : `Publish to reels (+25 ${POINTS})`}</button>
       {err && <p className="error">{err}</p>}
     </form>
   )
