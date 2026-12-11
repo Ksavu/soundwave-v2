@@ -80,6 +80,10 @@ export default function AppShell({ children, user, points, genres, totalGenres }
           </div>
         </header>
         <div className="content">{children}</div>
+        <footer className="site-footer">
+          <span>© {new Date().getFullYear()} Votune</span>
+          <Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/copyright">Copyright</Link><Link href="/safety">Trust &amp; Safety</Link>
+        </footer>
       </div>
 
       <nav className="mobile-nav">
