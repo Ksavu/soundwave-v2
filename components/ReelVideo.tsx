@@ -22,14 +22,27 @@ export default function ReelVideo({ track, active, muted, userId, playing, onPro
   const src = track.locked ? null : mediaSrc(track)
   const audioOnly = track.is_audio || !src || src.kind === 'file'
 
+  const activeRef = useRef(active)
+  activeRef.current = active
+
   useEffect(() => {
     const v = ref.current
     if (!v || !src) return
     let hls: Hls | undefined, cancelled = false
-    if (src.kind === 'file' || v.canPlayType('application/vnd.apple.mpegurl')) v.src = src.url
-    else import('hls.js').then(({ default: H }) => {
-      if (cancelled || !H.isSupported()) return
-      hls = new H({ capLevelToPlayerSize: true, maxBufferLength: 10 }); hls.loadSource(src.url); hls.attachMedia(v)
+    const startIfActive = () => { if (activeRef.current && v.paused) v.play().catch(() => { v.muted = true; v.play().catch(() => onPlayingChange?.(false)) }) }
+    if (src.kind === 'file') { v.src = src.url; return () => { v.removeAttribute('src'); v.load() } }
+    // HLS: use hls.js wherever it works (Chrome/Android/desktop). Native HLS only where hls.js can't run (iPhone Safari).
+    import('hls.js').then(({ default: H }) => {
+      if (cancelled) return
+      if (!H.isSupported()) { v.src = src.url; v.addEventListener('loadedmetadata', startIfActive, { once: true }); return }
+      hls = new H({ maxBufferLength: 10, capLevelToPlayerSize: !audioOnly })
+      hls.on(H.Events.MANIFEST_PARSED, startIfActive)
+      hls.on(H.Events.ERROR, (_e, d) => {
+        if (!d.fatal || !hls) return
+        if (d.type === H.ErrorTypes.NETWORK_ERROR) hls.startLoad()
+        else if (d.type === H.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
+      })
+      hls.loadSource(src.url); hls.attachMedia(v)
     })
     return () => { cancelled = true; hls?.destroy(); v.removeAttribute('src'); v.load() }
   }, [src?.url, src?.kind])
