@@ -5,7 +5,7 @@ import { supabaseBrowser } from '@/lib/supabase/client'
 import { GENRES, POINTS } from '@/lib/types'
 import Visualizer from './Visualizer'
 
-const MAX_VIDEO = 500 * 1024 * 1024, MAX_AUDIO = 60 * 1024 * 1024, MAX_IMG = 8 * 1024 * 1024
+const MAX_VIDEO = 500 * 1024 * 1024, MAX_AUDIO = 60 * 1024 * 1024, MAX_WAV = 250 * 1024 * 1024, MAX_IMG = 8 * 1024 * 1024
 
 export default function UploadForm({ userId, handle }: { userId: string; handle: string }) {
   const [pct, setPct] = useState(0)
@@ -22,9 +22,10 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
     const f = new FormData(e.currentTarget)
     const media = f.get('media') as File
     const cover = f.get('cover') as File
-    const isAudio = media?.type.startsWith('audio/')
+    const wav = /wav|wave/i.test(media?.type ?? '') || /\.wav$/i.test(media?.name ?? '')
+    const isAudio = media?.type.startsWith('audio/') || wav
     if (!media?.size) return setErr('Choose a video or audio file')
-    if (media.size > (isAudio ? MAX_AUDIO : MAX_VIDEO)) return setErr(isAudio ? 'Audio max 60 MB' : 'Video max 500 MB')
+    if (media.size > (wav ? MAX_WAV : isAudio ? MAX_AUDIO : MAX_VIDEO)) return setErr(wav ? 'WAV max 250 MB' : isAudio ? 'MP3 / M4A max 60 MB' : 'Video max 500 MB')
     if ((isAudio || vip) && !cover?.size) return setErr(vip ? 'VIP drops need cover art — it’s what non-subscribers see' : 'Audio uploads need cover art — it’s what people see in the feed')
     if (cover?.size > MAX_IMG) return setErr('Cover max 8 MB')
     setErr(''); setPhase('uploading')
@@ -41,7 +42,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
       const res = await fetch('/api/upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: f.get('title'), genre: f.get('genre'), caption: f.get('caption'), cover_url,
-          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor, file_type: media.type, file_size: media.size }),
+          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor, file_type: media.type, file_size: media.size, file_name: media.name }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
@@ -77,7 +78,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
 
   return (
     <form onSubmit={submit} className="form">
-      <label>Video or audio file <small>(MP3 / M4A / WAV audio up to 60 MB, or vertical video up to 500 MB)</small><input type="file" name="media" accept="video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,.mp3,.m4a,.wav" required /></label>
+      <label>Video or audio file <small>(MP3 / M4A up to 60 MB — live instantly · WAV up to 250 MB — converted, live in ~1 min · vertical video up to 500 MB)</small><input type="file" name="media" accept="video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,.mp3,.m4a,.wav" required /></label>
       <label>Cover art <small>(required for audio and VIP)</small><input type="file" name="cover" accept="image/*"
         onChange={e => { const file = e.target.files?.[0]; setCoverPreview(file ? URL.createObjectURL(file) : null) }} /></label>
       <label>Title<input name="title" required maxLength={90} placeholder="Track name" /></label>

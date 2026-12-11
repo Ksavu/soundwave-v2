@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getSessionProfile, supabaseAdmin } from '@/lib/supabase/server'
 import { createDirectUpload } from '@/lib/mux'
-import { AUDIO_TYPES, MAX_AUDIO_BYTES, presignUpload, r2Enabled } from '@/lib/r2'
+import { AUDIO_TYPES, MAX_AUDIO_BYTES, isWav, presignUpload, r2Enabled } from '@/lib/r2'
 import { GENRES } from '@/lib/types'
 
 // Step 1 of upload: create the track row and a place to upload the file to.
-//  • Video, or audio when R2 isn't configured → Mux direct upload; the Mux webhook marks it live.
-//  • Audio with R2 configured → R2 presigned PUT; /api/upload/complete marks it live right away.
+//  • MP3 / M4A / AAC with R2 configured → R2 presigned PUT; /api/upload/complete marks it live right away.
+//  • Video, WAV (converted by Mux into a small stream), or any audio when R2 isn't set up → Mux direct upload;
+//    the Mux webhook marks it live.
 export async function POST(req: Request) {
   const { sb, user, profile } = await getSessionProfile()
   if (!user || !profile) return NextResponse.json({ error: 'Sign in first' }, { status: 401 })
@@ -22,7 +23,8 @@ export async function POST(req: Request) {
   const visual_color = /^#[0-9a-fA-F]{6}$/.test(body?.visual_color ?? '') ? body.visual_color : '#a27cff'
   const fileType = String(body?.file_type ?? '')
   const fileSize = Number(body?.file_size ?? 0)
-  const isAudio = fileType.startsWith('audio/')
+  const fileName = String(body?.file_name ?? '')
+  const isAudio = fileType.startsWith('audio/') || isWav(fileType, fileName)
   if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })
   if ((vip || isAudio) && !cover_url) return NextResponse.json({ error: 'Cover art is required for audio and VIP releases' }, { status: 400 })
 
@@ -30,9 +32,8 @@ export async function POST(req: Request) {
   const { count } = await sb.from('tracks').select('id', { count: 'exact', head: true }).eq('artist_id', user.id).gte('created_at', since)
   if ((count ?? 0) >= 10) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
 
-  const useR2 = isAudio && r2Enabled()
+  const useR2 = isAudio && !isWav(fileType, fileName) && !!AUDIO_TYPES[fileType] && r2Enabled()
   if (useR2) {
-    if (!AUDIO_TYPES[fileType]) return NextResponse.json({ error: 'Use MP3, M4A, AAC or WAV audio' }, { status: 400 })
     if (!fileSize || fileSize > MAX_AUDIO_BYTES) return NextResponse.json({ error: 'Audio max 60 MB' }, { status: 400 })
   }
 

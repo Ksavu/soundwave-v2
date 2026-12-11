@@ -10,9 +10,11 @@ const client = () => new AwsClient({
 const objectUrl = (key: string) =>
   `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET}/${key.split('/').map(encodeURIComponent).join('/')}`
 
+/** Compressed audio stored on R2 as-is (small, instant). WAV is NOT here: it goes to Mux, which converts it to a small stream. */
 export const AUDIO_TYPES: Record<string, string> = {
-  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac',
 }
+export const isWav = (type: string, name = '') => /wav|wave/i.test(type) || /\.wav$/i.test(name)
 export const MAX_AUDIO_BYTES = 60 * 1024 * 1024
 
 /** A URL the browser can PUT the file to directly (valid 15 minutes). */
