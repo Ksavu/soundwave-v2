@@ -37,3 +37,10 @@ export async function deleteObject(key: string) {
 }
 
 export const publicUrl = (key: string) => `${process.env.R2_PUBLIC_URL!.replace(/\/$/, '')}/${key}`
+
+/** The R2 object key for one of our public audio URLs, or null if the URL isn't ours (e.g. demo audio). */
+export const keyFromPublicUrl = (url: string | null | undefined) => {
+  const base = process.env.R2_PUBLIC_URL?.replace(/\/$/, '')
+  if (!url || !base || !url.startsWith(base + '/')) return null
+  return url.slice(base.length + 1)
+}

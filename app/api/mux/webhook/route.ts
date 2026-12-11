@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { verifyMuxSignature } from '@/lib/mux'
+import { deleteAsset, verifyMuxSignature } from '@/lib/mux'
 
 type MuxAsset = {
   id: string; passthrough?: string; duration?: number
@@ -22,7 +22,9 @@ export async function POST(req: Request) {
   if (event.type === 'video.asset.ready') {
     const playback = a.playback_ids?.find(p => p.policy === 'public')?.id ?? null
     const isAudio = !(a.tracks ?? []).some(t => t.type === 'video')
-    const { data: t } = await db.from('tracks').select('vip').eq('id', trackId).single()
+    const { data: t } = await db.from('tracks').select('vip,status').eq('id', trackId).single()
+    // deleted by the artist while still processing → don't keep (or pay for) the file
+    if (t?.status === 'removed') { await deleteAsset(a.id); return NextResponse.json({ ok: true }) }
     // VIP drops: the playback id goes to the subscribers-only table, never the public track row
     if (t?.vip && playback) await db.from('vip_media').upsert({ track_id: trackId, playback_id: playback })
     await db.from('tracks').update({

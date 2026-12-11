@@ -26,3 +26,14 @@ export function verifyMuxSignature(raw: string, header: string | null, secret: s
   const a = Buffer.from(expected), b = Buffer.from(parts.v1)
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
+
+/** Permanently delete a Mux asset (stops storage billing). Ignores "already gone". */
+export async function deleteAsset(assetId: string) {
+  const res = await fetch(`https://api.mux.com/video/v1/assets/${encodeURIComponent(assetId)}`, { method: 'DELETE', headers: { Authorization: auth() } })
+  return res.ok || res.status === 404
+}
+
+/** Cancel a direct upload that never finished. */
+export async function cancelUpload(uploadId: string) {
+  await fetch(`https://api.mux.com/video/v1/uploads/${encodeURIComponent(uploadId)}/cancel`, { method: 'PUT', headers: { Authorization: auth() } }).catch(() => {})
+}
