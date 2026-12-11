@@ -3,7 +3,7 @@ import { cancelUpload, deleteAsset } from './mux'
 import { deleteObject, keyFromPublicUrl, r2Enabled } from './r2'
 
 export const MAX_LABEL_ARTISTS = 10
-export const LABEL_DAILY_UPLOADS = 30
+export const LABEL_DAILY_UPLOADS = 100
 
 /** Can `userId` manage (upload/edit/delete for) the profile `artistId`? Yes for yourself, or your label's managed artists. */
 export async function canManage(admin: SupabaseClient, userId: string, artistId: string) {
