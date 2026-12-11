@@ -20,7 +20,7 @@ export type FeedTrack = Track & {
   album?: { id: string; title: string; kind: 'Album' | 'EP' } | null
 }
 export const GENRES = ['Hip-Hop', 'R&B', 'Dancehall', 'Afrobeats', 'Electronic', 'Pop', 'Trap', 'Amapiano', 'Reggaeton',
-  'Alternative / Indie', 'Lo-Fi', 'Rock', 'Latin', 'House', 'Drill', 'Soul', 'Jazz', 'Ambient', 'Other'] as const
+  'Alternative / Indie', 'Lo-Fi', 'Rock', 'Latin', 'House', 'Drill', 'Soul', 'Jazz', 'Country', 'Ambient', 'Other'] as const
 export const POINTS = 'TunePoints'
 export const hlsUrl = (id: string) => `https://stream.mux.com/${id}.m3u8`
 /** Where the media comes from: Mux HLS, or a direct audio file (demo tracks). */
