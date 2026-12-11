@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getSessionProfile } from '@/lib/supabase/server'
-import { deleteDemoContent, handOverArtist, setLabel, resolveLive, resolveRedemption, resolveReport, setPlan, setVerified } from './actions'
+import { deleteDemoArtist, deleteDemoContent, handOverArtist, setLabel, resolveLive, resolveRedemption, resolveReport, setPlan, setVerified } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Admin' }
@@ -13,11 +13,12 @@ export default async function AdminPage() {
   const commentIds = (reports ?? []).filter(r => r.target_type === 'comment').map(r => r.target_id)
   const { data: comments } = commentIds.length ? await sb.from('comments').select('id,body,track_id').in('id', commentIds) : { data: [] }
   const C = new Map((comments ?? []).map(c => [c.id, c]))
-  const [{ data: reds }, { data: lives }, { count: demoCount }, { data: labelReqs }] = await Promise.all([
+  const [{ data: reds }, { data: lives }, { count: demoCount }, { data: labelReqs }, { data: demos }] = await Promise.all([
     sb.from('redemptions').select('id,item_id,cost,created_at,user:profiles!redemptions_user_id_fkey(handle)').eq('status', 'pending').order('created_at'),
     sb.from('live_requests').select('id,route,created_at,user:profiles!live_requests_user_id_fkey(handle)').eq('status', 'pending').order('created_at'),
     sb.from('profiles').select('id', { count: 'exact', head: true }).eq('is_demo', true),
     sb.from('profiles').select('id,handle,name').eq('label_requested', true).eq('is_label', false).order('created_at'),
+    sb.from('profiles').select('id,handle,name').eq('is_demo', true).order('name'),
   ])
   const h = (x: unknown) => (x as { handle: string } | null)?.handle ?? '?'
   return (
@@ -98,6 +99,11 @@ export default async function AdminPage() {
       <h2>Demo content</h2>
       <p className="muted">{demoCount ?? 0} demo accounts (LONEK, Tyler J, Marlon Tega, NOVA, ELARA) with placeholder audio.
         When real artists have joined, remove them all — tracks, votes, ratings and points go with them.</p>
+      <div className="list">{(demos ?? []).map(d => (
+        <div key={d.id} className="report row-between"><span><b>{d.name}</b> · <Link href={`/a/${d.handle}`}>@{d.handle}</Link></span>
+          <form action={deleteDemoArtist}><input type="hidden" name="id" value={d.id} />
+            <button className="btn danger sm">Delete</button></form></div>
+      ))}</div>
       <form action={deleteDemoContent} className="form inline">
         <input name="confirm" placeholder="type DELETE" required />
         <button className="btn danger" disabled={!demoCount}>Delete all demo content</button>

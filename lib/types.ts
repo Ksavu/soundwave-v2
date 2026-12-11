@@ -10,13 +10,14 @@ export type Track = {
   cover_url: string | null; playback_id: string | null; is_audio: boolean; duration: number | null
   status: 'processing' | 'live' | 'removed' | 'errored'; created_at: string
   format: 'Single' | 'EP' | 'Album'; vip: boolean; visual_style: 'bars' | 'wave' | 'ring'; visual_color: string
-  is_demo?: boolean; audio_url?: string | null
+  is_demo?: boolean; audio_url?: string | null; album_id?: string | null; track_no?: number | null
 }
 export type FeedTrack = Track & {
   artist: Pick<Profile, 'id' | 'handle' | 'name' | 'avatar_url' | 'verified'>
   liked: boolean; saved: boolean; voted: boolean; following: boolean; my_rating: number | null
   likes: number; comments: number; week_votes: number; rating: number | null; rating_count: number
   locked: boolean
+  album?: { id: string; title: string; kind: 'Album' | 'EP' } | null
 }
 export const GENRES = ['Hip-Hop', 'R&B', 'Dancehall', 'Afrobeats', 'Electronic', 'Pop', 'Trap', 'Amapiano', 'Reggaeton',
   'Alternative / Indie', 'Lo-Fi', 'Rock', 'Latin', 'House', 'Drill', 'Soul', 'Jazz', 'Ambient', 'Other'] as const
@@ -40,3 +41,5 @@ export function level(lifetime: number) {
   const next = tiers[i + 1]?.[1] ?? null
   return { name, next, pct: next ? Math.round((lifetime - min) / (next - min) * 100) : 100 }
 }
+
+export type Album = { id: string; artist_id: string; title: string; kind: 'Album' | 'EP'; cover_url: string | null; year: number | null; created_at: string }

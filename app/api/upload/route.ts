@@ -41,13 +41,27 @@ export async function POST(req: Request) {
   const { count } = await admin.from('tracks').select('id', { count: 'exact', head: true }).in('artist_id', ids).gte('created_at', since)
   if ((count ?? 0) >= (profile.is_label ? LABEL_DAILY_UPLOADS : 10)) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
 
+  // Optional album: must belong to the artist we're uploading as
+  let album_id: string | null = null, track_no: number | null = null, albumKind: string | null = null
+  if (typeof body?.album_id === 'string' && body.album_id) {
+    const { data: al } = await admin.from('albums').select('id,artist_id,kind').eq('id', body.album_id).single()
+    if (!al || al.artist_id !== artistId) return NextResponse.json({ error: 'Pick an album by the same artist' }, { status: 400 })
+    album_id = al.id; albumKind = al.kind
+    const n = Number(body?.track_no)
+    if (Number.isInteger(n) && n >= 1 && n <= 99) track_no = n
+    else {
+      const { data: last } = await admin.from('tracks').select('track_no').eq('album_id', al.id).neq('status', 'removed').order('track_no', { ascending: false, nullsFirst: false }).limit(1).maybeSingle()
+      track_no = Math.min((last?.track_no ?? 0) + 1, 99)
+    }
+  }
+
   const useR2 = isAudio && !isWav(fileType, fileName) && !!AUDIO_TYPES[fileType] && r2Enabled()
   if (useR2) {
     if (!fileSize || fileSize > MAX_AUDIO_BYTES) return NextResponse.json({ error: 'Audio max 60 MB' }, { status: 400 })
   }
 
   const { data: track, error } = await (artistId === user.id ? sb : admin).from('tracks')
-    .insert({ artist_id: artistId, title, genre, caption, cover_url, format, vip, visual_style, visual_color, status: 'processing' })
+    .insert({ artist_id: artistId, title, genre, caption, cover_url, format: albumKind ?? format, album_id, track_no, vip, visual_style, visual_color, status: 'processing' })
     .select('id').single()
   if (error || !track) return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 400 })
 

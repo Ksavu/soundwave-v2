@@ -8,6 +8,7 @@ import Visualizer from './Visualizer'
 type Props = {
   track: FeedTrack; active: boolean; muted: boolean; userId: string | null; playing: boolean
   onProgress?: (pct: number) => void; onPlayingChange?: (p: boolean) => void; showViz?: boolean
+  onEnded?: () => void
 }
 
 /**
@@ -15,7 +16,7 @@ type Props = {
  * Only mounted for the active reel and its neighbours (max 3 media elements alive).
  * Plays Mux HLS, or a direct audio file for demo tracks.
  */
-export default function ReelVideo({ track, active, muted, userId, playing, onProgress, onPlayingChange, showViz = true }: Props) {
+export default function ReelVideo({ track, active, muted, userId, playing, onProgress, onPlayingChange, showViz = true, onEnded }: Props) {
   const ref = useRef<HTMLVideoElement>(null)
   const watched = useRef({ ms: 0, last: 0, completed: false })
   const poster = posterUrl(track)
@@ -74,7 +75,7 @@ export default function ReelVideo({ track, active, muted, userId, playing, onPro
       {showViz && audioOnly && !track.locked && active && <Visualizer className="reel-viz" style={track.visual_style ?? 'bars'} color={track.visual_color ?? '#a27cff'} playing={playing} />}
       {src && (
         <video ref={ref} className={audioOnly ? 'audio-only' : 'tt-video'} poster={audioOnly ? undefined : poster ?? undefined}
-          playsInline loop muted={muted} preload={active ? 'auto' : 'metadata'}
+          playsInline loop={!onEnded} muted={muted} onEnded={onEnded} preload={active ? 'auto' : 'metadata'}
           onPause={() => { onPlayingChange?.(false); const w = watched.current; if (w.last) { w.ms += performance.now() - w.last; w.last = 0 } }}
           onPlay={() => { onPlayingChange?.(true); watched.current.last = performance.now() }}
           onTimeUpdate={e => {

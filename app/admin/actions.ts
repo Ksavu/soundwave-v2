@@ -93,3 +93,12 @@ export async function handOverArtist(form: FormData) {
   await db.from('profiles').update({ managed: false }).eq('id', p.id) // label badge stays, label can no longer upload for them
   revalidatePath('/admin')
 }
+
+/** Removes one demo account (and its tracks, votes, ratings and points). */
+export async function deleteDemoArtist(form: FormData) {
+  await assertAdmin()
+  const db = supabaseAdmin()
+  const { data: p } = await db.from('profiles').select('id,is_demo').eq('id', String(form.get('id'))).single()
+  if (p?.is_demo) await db.auth.admin.deleteUser(p.id)
+  revalidatePath('/admin'); revalidatePath('/')
+}

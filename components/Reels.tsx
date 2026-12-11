@@ -17,12 +17,13 @@ type Props = {
   myGenres?: string[]                     // what "Genres (N)" shows and the genre sheet starts with
   variant?: 'page' | 'card'               // page = TikTok Reels page; card = featured player on Discover
   showTabs?: boolean
+  playlist?: boolean                       // album play-through: no extra feed tracks, auto-advance at the end
 }
 type Sheet = { kind: 'comments' | 'more' | 'rate'; track: FeedTrack } | { kind: 'genres' } | null
 
 const fmt = (n: number) => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K' : String(Math.round(n))
 
-export default function Reels({ initial, userId, feedOffset = initial.length, mode = 'foryou', genres = null, myGenres = [], variant = 'page', showTabs = true }: Props) {
+export default function Reels({ initial, userId, feedOffset = initial.length, mode = 'foryou', genres = null, myGenres = [], variant = 'page', showTabs = true, playlist = false }: Props) {
   const [tracks, setTracks] = useState(initial)
   const [active, setActive] = useState(0)
   const [muted, setMuted] = useState(true)
@@ -33,12 +34,12 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
   const box = useRef<HTMLDivElement>(null)
   const offset = useRef(feedOffset)
   const loading = useRef(false)
-  const done = useRef(false)
+  const done = useRef(playlist)
   const router = useRouter()
   const sb = supabaseBrowser()
   const pickGenres = myGenres.length ? myGenres : [...GENRES]
 
-  useEffect(() => { setTracks(initial); offset.current = feedOffset; done.current = false; setActive(0); box.current?.scrollTo(0, 0) }, [initial, feedOffset])
+  useEffect(() => { setTracks(initial); offset.current = feedOffset; done.current = playlist; setActive(0); box.current?.scrollTo(0, 0) }, [initial, feedOffset])
 
   const flash = (s: string) => { setToast(s); setTimeout(() => setToast(''), 2200) }
   const requireAuth = () => {
@@ -228,7 +229,8 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
             <section className={`tt-slide ${isPlaying ? 'is-playing' : 'is-paused'}`} data-i={i} key={t.id}>
               {near
                 ? <ReelVideo track={t} active={isActive} muted={muted} userId={userId} playing={isPlaying}
-                    onProgress={isActive ? setProgress : undefined} onPlayingChange={isActive ? setPlaying : undefined} showViz={variant === 'page'} />
+                    onProgress={isActive ? setProgress : undefined} onPlayingChange={isActive ? setPlaying : undefined} showViz={variant === 'page'}
+                    onEnded={playlist ? () => { if (isActive) go(1) } : undefined} />
                 : <div className="reel-media">{poster && <img className="tt-bg" src={poster} alt="" />}</div>}
               <div className="tt-vignette" />
               <div className="tt-tap-zone" onClick={tap} />
@@ -269,9 +271,10 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
                   {t.artist_id !== userId && <button className={`sub-pill ${t.following ? 'subscribed' : ''}`} onClick={() => follow(t)}>{t.following ? '✓ Subscribed' : '+ Subscribe'}</button>}
                 </div>
                 <h2 className="reel-title">{t.title}</h2>
+                {t.album && <Link href={`/album/${t.album.id}`} className="reel-album">💿 {t.track_no ? `Track ${t.track_no} · ` : ''}{t.album.title}</Link>}
                 <div className="tags">
                   {t.vip && <span className="vip-tag">VIP</span>}
-                  {t.format !== 'Single' && <span className="tag">{t.format}</span>}
+                  {t.format !== 'Single' && !t.album && <span className="tag">{t.format}</span>}
                   {t.is_demo && <span className="tag demo" title="Demo content with placeholder audio">DEMO</span>}
                   {variant === 'page' && t.rating != null && <span className="tag">★ {t.rating.toFixed(1)} ({t.rating_count})</span>}
                 </div>

@@ -26,10 +26,13 @@ export default async function ArtistPage({ params }: P) {
   ])
   const own = user?.id === p.id
   const byLabel = !!user && p.managed && p.label_id === user.id
-  const [{ data: label }, { data: rosterList }] = await Promise.all([
+  const [{ data: label }, { data: rosterList }, { data: albums }] = await Promise.all([
     p.label_id ? sb.from('profiles').select('handle,name').eq('id', p.label_id).single() : Promise.resolve({ data: null }),
     p.is_label ? sb.from('profiles').select('handle,name,avatar_url').eq('label_id', p.id).order('created_at') : Promise.resolve({ data: null }),
+    sb.from('albums').select('id,title,kind,year,cover_url').eq('artist_id', p.id).order('year', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }),
   ])
+  const liveAlbumIds = new Set((tracks ?? []).filter(t => t.status === 'live' && t.album_id).map(t => t.album_id))
+  const shownAlbums = (albums ?? []).filter(a => liveAlbumIds.has(a.id) || own || byLabel)
   const list = (tracks ?? []) as Track[]
   return (
     <div className="container profile">
@@ -58,6 +61,14 @@ export default async function ArtistPage({ params }: P) {
           : own ? <Link className="btn ghost" href="/me">Edit profile</Link>
           : <FollowButton artistId={p.id} userId={user?.id ?? null} initial={!!f} />}
       </div>
+      {shownAlbums.length > 0 && <>
+        <h2>Albums &amp; EPs</h2>
+        <div className="albums-row">{shownAlbums.map(a => (
+          <Link key={a.id} href={`/album/${a.id}`}>{a.cover_url ? <img src={a.cover_url} alt="" /> : <span className="ph">💿</span>}
+            {a.title}<small>{a.kind}{a.year ? ` · ${a.year}` : ''}</small></Link>
+        ))}</div>
+        <h2>All tracks</h2>
+      </>}
       <div className="grid">
         {list.filter(t => t.status === 'live' || ((own || byLabel) && t.status !== 'removed')).map(t => {
           const img = posterUrl(t)

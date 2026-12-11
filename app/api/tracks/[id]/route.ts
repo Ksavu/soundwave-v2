@@ -30,10 +30,21 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
   if (b?.genre !== undefined && GENRES.includes(b.genre)) patch.genre = b.genre
   if (b?.caption !== undefined) patch.caption = String(b.caption).trim().slice(0, 350)
-  if (b?.format !== undefined && ['Single', 'EP', 'Album'].includes(b.format)) patch.format = b.format
   if (b?.visual_style !== undefined && ['bars', 'wave', 'ring'].includes(b.visual_style)) patch.visual_style = b.visual_style
   if (b?.visual_color !== undefined && /^#[0-9a-fA-F]{6}$/.test(b.visual_color)) patch.visual_color = b.visual_color
   if (ownImagePath(b?.cover_url, [r.user.id])) patch.cover_url = b.cover_url
+  if (b?.album_id !== undefined) {
+    if (!b.album_id) { patch.album_id = null; patch.track_no = null; patch.format = 'Single' }
+    else {
+      const { data: al } = await r.admin.from('albums').select('id,artist_id,kind').eq('id', String(b.album_id)).single()
+      if (!al || al.artist_id !== r.t.artist_id) return NextResponse.json({ error: 'Pick an album by the same artist' }, { status: 400 })
+      patch.album_id = al.id; patch.format = al.kind
+    }
+  }
+  if (b?.track_no !== undefined && patch.album_id !== null) {
+    const n = Number(b.track_no)
+    patch.track_no = Number.isInteger(n) && n >= 1 && n <= 99 ? n : null
+  }
   if (!Object.keys(patch).length) return NextResponse.json({ error: 'Nothing to change' }, { status: 400 })
   const { error } = await r.admin.from('tracks').update(patch).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })

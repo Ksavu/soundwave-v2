@@ -331,3 +331,19 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .roster{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0 6px}
 .roster a{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;font-size:12px;font-weight:650;text-align:center}
 .roster img,.roster .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--charcoal);display:grid;place-items:center}
+.form-row.three{grid-template-columns:2fr 1fr 1fr}
+@media (max-width:560px){.form-row.three{grid-template-columns:1fr}}
+.reel-album{display:inline-block;margin:2px 0 6px;font-size:13px;font-weight:650;color:#d6c7ff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* Album page */
+.album-head{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;margin:10px 0 22px}
+.album-head img,.album-head .ph{width:200px;height:200px;border-radius:18px;object-fit:cover;box-shadow:var(--glow);background:var(--charcoal);display:grid;place-items:center;font-size:48px}
+.album-head h1{margin:4px 0}
+.tracklist{display:flex;flex-direction:column;gap:4px}
+.tracklist a{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;padding:11px 12px;border-radius:12px}
+.tracklist a:hover{background:var(--glass-raised)}
+.tracklist .no{color:var(--text3);font-weight:700;text-align:right}
+.albums-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:8px 0 26px}
+.albums-row a{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:13px}
+.albums-row img,.albums-row .ph{width:100%;aspect-ratio:1;border-radius:14px;object-fit:cover;background:var(--charcoal);display:grid;place-items:center;font-size:32px}
+.albums-row small{color:var(--text3);font-weight:500}
+@media (max-width:560px){.album-head img,.album-head .ph{width:100%;height:auto;aspect-ratio:1}}
