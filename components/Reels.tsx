@@ -100,7 +100,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
     const { error } = on
       ? await sb.from(table).delete().eq('user_id', userId!).eq('track_id', t.id)
       : await sb.from(table).insert({ user_id: userId, track_id: t.id })
-    if (error) { patch(t.id, { liked: t.liked, likes: t.likes, saved: t.saved, voted: t.voted, week_votes: t.week_votes }); return flash('Something went wrong') }
+    if (error) { patch(t.id, { liked: t.liked, likes: t.likes, saved: t.saved, voted: t.voted, week_votes: t.week_votes }); return flash(/own (track|artists)/.test(error.message) ? error.message : 'Something went wrong') }
     if (on) { flash(kind === 'save' ? 'Removed from My Music' : kind === 'vote' ? 'Vote removed' : 'Like removed'); return }
     if (kind === 'save') showPoints(since, 'Added to My Music')
     if (kind === 'vote') showPoints(since, 'Voted in the community chart')
@@ -115,7 +115,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
     const { error } = on
       ? await sb.from('follows').delete().eq('follower_id', userId!).eq('artist_id', t.artist_id)
       : await sb.from('follows').insert({ follower_id: userId, artist_id: t.artist_id })
-    if (error) { setTracks(ts => ts.map(x => x.artist_id === t.artist_id ? { ...x, following: on } : x)); return flash('Something went wrong') }
+    if (error) { setTracks(ts => ts.map(x => x.artist_id === t.artist_id ? { ...x, following: on } : x)); return flash(/own (track|artists)/.test(error.message) ? error.message : 'Something went wrong') }
     if (on) {
       setTracks(ts => ts.map(x => x.artist_id === t.artist_id && x.vip ? { ...x, locked: true, playback_id: null } : x))
       return flash(`Unsubscribed from @${t.artist.handle}`)
@@ -132,7 +132,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
   async function rate(t: FeedTrack, stars: number) {
     if (!requireAuth()) return
     const { error } = await sb.from('ratings').upsert({ user_id: userId, track_id: t.id, stars })
-    if (error) return flash('Something went wrong')
+    if (error) return flash(/own (track|artists)/.test(error.message) ? error.message : 'Something went wrong')
     const count = t.my_rating ? t.rating_count : t.rating_count + 1
     const total = (t.rating ?? 0) * t.rating_count - (t.my_rating ?? 0) + stars
     patch(t.id, { my_rating: stars, rating: Math.round(total / count * 10) / 10, rating_count: count })

@@ -3,6 +3,7 @@ export type Profile = {
   bio: string | null; role: 'listener' | 'artist'; verified: boolean; is_admin: boolean
   onboarded: boolean; genres: string[]; primary_genre: string | null; plan: 'Free' | 'Creator Pro' | 'Creator Plus'
   badge: string | null; early_access: boolean; live_enabled: boolean; is_demo?: boolean
+  is_label?: boolean; label_requested?: boolean; label_id?: string | null; managed?: boolean
 }
 export type Track = {
   id: string; artist_id: string; title: string; genre: string; caption: string | null

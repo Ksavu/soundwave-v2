@@ -3,6 +3,7 @@ import { getSessionProfile, supabaseAdmin } from '@/lib/supabase/server'
 import { createDirectUpload } from '@/lib/mux'
 import { AUDIO_TYPES, MAX_AUDIO_BYTES, isWav, presignUpload, r2Enabled } from '@/lib/r2'
 import { GENRES } from '@/lib/types'
+import { LABEL_DAILY_UPLOADS, canManage, roster } from '@/lib/label'
 
 // Step 1 of upload: create the track row and a place to upload the file to.
 //  • MP3 / M4A / AAC with R2 configured → R2 presigned PUT; /api/upload/complete marks it live right away.
@@ -28,23 +29,30 @@ export async function POST(req: Request) {
   if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })
   if ((vip || isAudio) && !cover_url) return NextResponse.json({ error: 'Cover art is required for audio and VIP releases' }, { status: 400 })
 
+  // Labels can upload as one of their managed artists
+  const admin = supabaseAdmin()
+  const artistId = typeof body?.artist_id === 'string' && body.artist_id ? body.artist_id : user.id
+  if (artistId !== user.id && !(profile.is_label && await canManage(admin, user.id, artistId)))
+    return NextResponse.json({ error: 'You can only upload as yourself or your label’s artists' }, { status: 403 })
+
+  // Daily limit: 10 per account; a label shares 30 across itself and its roster
+  const ids = profile.is_label ? [user.id, ...(await roster(admin, user.id)).map(a => a.id)] : [user.id]
   const since = new Date(Date.now() - 86_400_000).toISOString()
-  const { count } = await sb.from('tracks').select('id', { count: 'exact', head: true }).eq('artist_id', user.id).gte('created_at', since)
-  if ((count ?? 0) >= 10) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
+  const { count } = await admin.from('tracks').select('id', { count: 'exact', head: true }).in('artist_id', ids).gte('created_at', since)
+  if ((count ?? 0) >= (profile.is_label ? LABEL_DAILY_UPLOADS : 10)) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
 
   const useR2 = isAudio && !isWav(fileType, fileName) && !!AUDIO_TYPES[fileType] && r2Enabled()
   if (useR2) {
     if (!fileSize || fileSize > MAX_AUDIO_BYTES) return NextResponse.json({ error: 'Audio max 60 MB' }, { status: 400 })
   }
 
-  const { data: track, error } = await sb.from('tracks')
-    .insert({ artist_id: user.id, title, genre, caption, cover_url, format, vip, visual_style, visual_color, status: 'processing' })
+  const { data: track, error } = await (artistId === user.id ? sb : admin).from('tracks')
+    .insert({ artist_id: artistId, title, genre, caption, cover_url, format, vip, visual_style, visual_color, status: 'processing' })
     .select('id').single()
   if (error || !track) return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 400 })
-  const admin = supabaseAdmin()
 
   try {
-    if (profile.role !== 'artist') await admin.from('profiles').update({ role: 'artist' }).eq('id', user.id)
+    if (artistId === user.id && profile.role !== 'artist') await admin.from('profiles').update({ role: 'artist' }).eq('id', user.id)
     if (useR2) {
       const key = `audio/${user.id}/${track.id}.${AUDIO_TYPES[fileType]}`
       const uploadUrl = await presignUpload(key, fileType)

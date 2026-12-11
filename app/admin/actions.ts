@@ -67,3 +67,29 @@ export async function deleteDemoContent(form: FormData) {
   for (const p of demo ?? []) await db.auth.admin.deleteUser(p.id)
   revalidatePath('/admin'); revalidatePath('/')
 }
+
+/** Approve / reject a label request, or switch label status on/off by handle. */
+export async function setLabel(form: FormData) {
+  await assertAdmin()
+  const on = form.get('v') === '1'
+  const db = supabaseAdmin()
+  const id = form.get('id') ? String(form.get('id')) : null
+  const q = db.from('profiles').update({ is_label: on, label_requested: false })
+  await (id ? q.eq('id', id) : q.eq('handle', String(form.get('handle')).toLowerCase().replace(/^@/, '')))
+  revalidatePath('/admin')
+}
+
+/** Give a label-managed artist their own login: sets the real email; they then use "Forgot password". They keep subscribers. */
+export async function handOverArtist(form: FormData) {
+  await assertAdmin()
+  const db = supabaseAdmin()
+  const handle = String(form.get('handle')).toLowerCase().replace(/^@/, '')
+  const email = String(form.get('email')).trim().toLowerCase()
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email')
+  const { data: p } = await db.from('profiles').select('id,managed').eq('handle', handle).single()
+  if (!p?.managed) throw new Error('Not a label-managed artist')
+  const { error } = await db.auth.admin.updateUserById(p.id, { email, email_confirm: true })
+  if (error) throw new Error(error.message)
+  await db.from('profiles').update({ managed: false }).eq('id', p.id) // label badge stays, label can no longer upload for them
+  revalidatePath('/admin')
+}

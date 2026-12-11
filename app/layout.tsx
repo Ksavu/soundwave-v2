@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <AppShell
-          user={profile ? { id: profile.id, handle: profile.handle, name: profile.name, avatar: profile.avatar_url, isAdmin: profile.is_admin, role: profile.role } : null}
+          user={profile ? { id: profile.id, handle: profile.handle, name: profile.name, avatar: profile.avatar_url, isAdmin: profile.is_admin, isLabel: !!profile.is_label, role: profile.role } : null}
           points={profile ? pts?.available ?? 0 : null} genres={genres} totalGenres={GENRES.length}>
           {children}
         </AppShell>

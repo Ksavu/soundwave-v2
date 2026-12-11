@@ -7,7 +7,7 @@ import InstallApp from './InstallApp'
 
 type Props = {
   children: React.ReactNode
-  user: { id: string; handle: string; name: string; avatar: string | null; isAdmin: boolean; role: string } | null
+  user: { id: string; handle: string; name: string; avatar: string | null; isAdmin: boolean; isLabel?: boolean; role: string } | null
   points: number | null
   genres: string[]
   totalGenres: number
@@ -45,6 +45,7 @@ export default function AppShell({ children, user, points, genres, totalGenres }
         <Link href="/" className="brand"><img src="/icon.svg" alt="" className="brand-icon" /><span className="brand-name">votune<span>.</span></span></Link>
         <nav className="nav">
           {NAV.map(n => <Link key={n.href} href={n.href} className={active(n.href) ? 'active' : ''}><span className="ico">{n.ico}</span>{n.label}</Link>)}
+          {user?.isLabel && <Link href="/label" className={active('/label') ? 'active' : ''}><span className="ico">◎</span>Label studio</Link>}
           {user?.isAdmin && <Link href="/admin" className={active('/admin') ? 'active' : ''}><span className="ico">⚑</span>Admin</Link>}
         </nav>
         {user ? (

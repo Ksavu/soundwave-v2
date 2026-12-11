@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionProfile, supabaseAdmin } from '@/lib/supabase/server'
+import { canManage } from '@/lib/label'
 import { AUDIO_TYPES, MAX_AUDIO_BYTES, deleteObject, headObject, publicUrl, r2Enabled } from '@/lib/r2'
 
 // Step 2 for R2 audio uploads: check the file arrived, then publish the track.
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
 
   const admin = supabaseAdmin()
   const { data: t } = await admin.from('tracks').select('id,artist_id,vip,status').eq('id', trackId).single()
-  if (!t || t.artist_id !== user.id || t.status !== 'processing') return NextResponse.json({ error: 'Track not found' }, { status: 404 })
+  if (!t || t.status !== 'processing' || !(await canManage(admin, user.id, t.artist_id))) return NextResponse.json({ error: 'Track not found' }, { status: 404 })
 
   const key = `audio/${user.id}/${trackId}.${ext}`
   const size = await headObject(key)

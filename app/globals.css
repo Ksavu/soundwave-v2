@@ -324,3 +324,10 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .up-edit-top{display:flex;gap:12px;align-items:center}
 .up-edit-top label{flex:1}
 @media (max-width:560px){.up-row{flex-wrap:wrap}.up-actions{width:100%;justify-content:flex-end}}
+/* Label studio */
+.up-row img.round,.up-ph.round,.up-edit-top img.round{border-radius:50%}
+.label-perks{margin:16px 0;padding-left:18px;color:var(--text2);line-height:1.8}
+.label-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgba(162,124,255,.14);border:1px solid rgba(162,124,255,.4);color:#d6c7ff;font-size:12px;font-weight:700}
+.roster{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0 6px}
+.roster a{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;font-size:12px;font-weight:650;text-align:center}
+.roster img,.roster .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--charcoal);display:grid;place-items:center}

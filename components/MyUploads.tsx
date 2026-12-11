@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabaseBrowser } from '@/lib/supabase/client'
 import { GENRES, type Track } from '@/lib/types'
 
-type Mine = Pick<Track, 'id' | 'title' | 'genre' | 'caption' | 'cover_url' | 'format' | 'vip' | 'status' | 'is_audio' | 'visual_style' | 'visual_color' | 'created_at'>
+type Mine = Pick<Track, 'id' | 'title' | 'genre' | 'caption' | 'cover_url' | 'format' | 'vip' | 'status' | 'is_audio' | 'visual_style' | 'visual_color' | 'created_at'> & { artist_name?: string }
 const STATUS: Record<string, string> = { live: 'Live', processing: 'Processing…', errored: 'Failed' }
 
 export default function MyUploads({ tracks, userId }: { tracks: Mine[]; userId: string }) {
@@ -41,7 +41,7 @@ function Row({ t, onEdit }: { t: Mine; onEdit: () => void }) {
       {t.cover_url ? <img src={t.cover_url} alt="" /> : <div className="up-ph">♪</div>}
       <div className="up-info">
         <Link href={`/t/${t.id}`} className="up-title">{t.title}</Link>
-        <span className="muted small-text">{t.genre} · {t.format}{t.vip ? ' · ★ VIP' : ''} · <b className={`st-${t.status}`}>{STATUS[t.status] ?? t.status}</b></span>
+        <span className="muted small-text">{t.artist_name ? <b>{t.artist_name} · </b> : null}{t.genre} · {t.format}{t.vip ? ' · ★ VIP' : ''} · <b className={`st-${t.status}`}>{STATUS[t.status] ?? t.status}</b></span>
         {err && <span className="error small-text">{err}</span>}
       </div>
       <div className="up-actions">

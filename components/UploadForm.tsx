@@ -7,7 +7,10 @@ import Visualizer from './Visualizer'
 
 const MAX_VIDEO = 500 * 1024 * 1024, MAX_AUDIO = 60 * 1024 * 1024, MAX_WAV = 250 * 1024 * 1024, MAX_IMG = 8 * 1024 * 1024
 
-export default function UploadForm({ userId, handle }: { userId: string; handle: string }) {
+type As = { id: string; name: string; handle: string }
+export default function UploadForm({ userId, handle, artists = [], defaultAs }: { userId: string; handle: string; artists?: As[]; defaultAs?: string }) {
+  const [asId, setAsId] = useState(defaultAs ?? userId)
+  const asHandle = artists.find(a => a.id === asId)?.handle ?? handle
   const [pct, setPct] = useState(0)
   const [phase, setPhase] = useState<'form' | 'uploading' | 'done' | 'error'>('form')
   const [err, setErr] = useState('')
@@ -42,7 +45,7 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
       const res = await fetch('/api/upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: f.get('title'), genre: f.get('genre'), caption: f.get('caption'), cover_url,
-          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor, file_type: media.type, file_size: media.size, file_name: media.name }),
+          format: f.get('format'), vip, visual_style: vStyle, visual_color: vColor, file_type: media.type, file_size: media.size, file_name: media.name, artist_id: asId }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
@@ -72,12 +75,14 @@ export default function UploadForm({ userId, handle }: { userId: string; handle:
   if (phase === 'done') return (
     <div className="notice">
       <b>Uploaded!</b> {live ? 'Your track is live in Reels now.' : 'Your track is processing and goes live in the feed in a minute or two.'}
-      <div style={{ marginTop: 12 }}><Link className="btn primary" href={`/a/${handle}`}>View my profile</Link></div>
+      <div style={{ marginTop: 12 }}><Link className="btn primary" href={`/a/${asHandle}`}>{asId === userId ? 'View my profile' : 'View artist page'}</Link></div>
     </div>
   )
 
   return (
     <form onSubmit={submit} className="form">
+      {artists.length > 0 && <label>Upload as<select value={asId} onChange={e => setAsId(e.target.value)}>
+        {artists.map(a => <option key={a.id} value={a.id}>{a.name} — @{a.handle}</option>)}</select></label>}
       <label>Video or audio file <small>(MP3 / M4A up to 60 MB — live instantly · WAV up to 250 MB — converted, live in ~1 min · vertical video up to 500 MB)</small><input type="file" name="media" accept="video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,.mp3,.m4a,.wav" required /></label>
       <label>Cover art <small>(required for audio and VIP)</small><input type="file" name="cover" accept="image/*"
         onChange={e => { const file = e.target.files?.[0]; setCoverPreview(file ? URL.createObjectURL(file) : null) }} /></label>
