@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import GenreSheet from './GenreSheet'
+import InstallApp from './InstallApp'
 
 type Props = {
   children: React.ReactNode
@@ -68,6 +69,7 @@ export default function AppShell({ children, user, points, genres, totalGenres }
             <input className="search-input" value={q} onChange={e => setQ(e.target.value)} placeholder="Search songs, artists, genres…" aria-label="Search" />
           </form>
           <div className="top-actions">
+            <InstallApp />
             <button className="btn tiny" onClick={() => setGenreOpen(true)}>☷ Genres<span className="hide-sm"> ({genres.length === totalGenres ? 'All' : genres.length})</span></button>
             {user ? <>
               <Link href="/rewards" className="wp-pill hide-sm">★ {(points ?? 0).toLocaleString()} TP</Link>

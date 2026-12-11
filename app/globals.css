@@ -304,3 +304,8 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .site-footer{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:18px 20px calc(18px + var(--mnav) + var(--safe));border-top:1px solid var(--glass-border);font-size:12px;color:var(--text3)}
 .site-footer a{color:var(--text2)}.site-footer a:hover{color:#fff}
 .reels-route .site-footer{display:none}
+
+/* install app */
+.install-steps{margin:6px 0 14px;padding-left:20px;line-height:1.8}.install-steps b{color:#fff}
+.ios-share{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--charcoal);border:1px solid var(--glass-border);font-size:12px}
+.install-card{text-align:left;width:100%}
