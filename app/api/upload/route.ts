@@ -38,8 +38,8 @@ export async function POST(req: Request) {
   // Daily limit: 10 per account; a label shares 30 across itself and its roster
   const ids = profile.is_label ? [user.id, ...(await roster(admin, user.id)).map(a => a.id)] : [user.id]
   const since = new Date(Date.now() - 86_400_000).toISOString()
-  const { count } = await admin.from('tracks').select('id', { count: 'exact', head: true }).in('artist_id', ids).gte('created_at', since)
-  if ((count ?? 0) >= (profile.is_label ? LABEL_DAILY_UPLOADS : 10)) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
+  const { count } = await admin.from('tracks').select('id', { count: 'exact', head: true }).in('artist_id', ids).gte('created_at', since).neq('status', 'errored')
+  if (!profile.is_admin && (count ?? 0) >= (profile.is_label ? LABEL_DAILY_UPLOADS : 10)) return NextResponse.json({ error: 'Upload limit reached for today' }, { status: 429 })
 
   // Optional album: must belong to the artist we're uploading as
   let album_id: string | null = null, track_no: number | null = null, albumKind: string | null = null
