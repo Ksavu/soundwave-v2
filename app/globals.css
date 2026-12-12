@@ -441,3 +441,21 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .tt-seek-time{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:99px;background:rgba(8,9,13,.85);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none}
 @media (hover:none){.tt-seek-track{height:4px}.tt-seek-track b{transform:translateY(-50%) scale(.75)}}
 .tt-caption{margin-bottom:10px}
+/* Phones: seek line lifted off the bottom edge with a big touch area; Discover card fits the screen and
+   doesn't trap the page scroll (change tracks with the ^ v buttons) */
+@media (max-width:760px){
+  .tt-seek{height:40px;bottom:4px;align-items:center;padding:0 14px}
+  .tt-seek-track{height:4px;border-radius:4px}
+  .tt-seek-track i{border-radius:4px}
+  .tt-seek-track b{transform:translateY(-50%) scale(1);width:14px;height:14px;margin-left:-7px}
+  .tt-seek.dragging .tt-seek-track{height:6px}
+  .tt-seek-time{bottom:34px}
+  .tt-caption{margin-bottom:34px}
+  .tt-wrapper .tt-actions{bottom:96px}
+  .reel-card{height:min(64dvh,560px);min-height:420px}
+  .reel-card .tt-caption{margin-bottom:30px}
+  .reel-card .tt-sound-marquee{display:none}
+}
+@media (max-width:760px) and (hover:none){
+  .reel-card .tt-stage{overflow-y:hidden}
+}

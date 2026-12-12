@@ -308,7 +308,7 @@ function Seekbar({ progress }: { progress: number }) {
   const [dur, setDur] = useState(0)
   const video = (el: HTMLElement) => el.closest('.tt-slide')?.querySelector('video') ?? null
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
+    const r = (e.currentTarget.querySelector('.tt-seek-track') ?? e.currentTarget).getBoundingClientRect()
     return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
   }
   const pct = drag != null ? drag * 100 : progress
