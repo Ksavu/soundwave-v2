@@ -77,13 +77,21 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
   }, [sb, userId, mode, genres])
   useEffect(() => { if (active >= tracks.length - 3) loadMore() }, [active, tracks.length, loadMore])
 
-  const go = useCallback((d: number) => box.current?.children[active + d]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [active])
+  // scroll only the reel stage (never the whole page — matters for the Discover card when auto-advancing)
+  const go = useCallback((d: number) => {
+    const el = box.current?.children[active + d] as HTMLElement | undefined
+    if (el && box.current) box.current.scrollTo({ top: el.offsetTop, behavior: 'smooth' })
+  }, [active])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (sheet || (e.target as HTMLElement).closest('input,textarea,select')) return
       if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); go(-1) }
       if (e.key === 'm') setMuted(m => !m)
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {   // seek ±5 s in the active track
+        const v = document.querySelector<HTMLVideoElement>(".tt-slide.is-playing video")
+        if (v?.duration) { e.preventDefault(); v.currentTime = Math.max(0, Math.min(v.duration - 0.5, v.currentTime + (e.key === 'ArrowRight' ? 5 : -5))) }
+      }
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
@@ -230,7 +238,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
               {near
                 ? <ReelVideo track={t} active={isActive} muted={muted} userId={userId} playing={isPlaying}
                     onProgress={isActive ? setProgress : undefined} onPlayingChange={isActive ? setPlaying : undefined} showViz={variant === 'page'}
-                    onEnded={playlist ? () => { if (isActive) go(1) } : undefined} />
+                    onEnded={() => { if (isActive) go(1) }} />
                 : <div className="reel-media">{poster && <><img className="tt-bg tt-blur" src={poster} alt="" /><img className="tt-art" src={poster} alt="" /></>}</div>}
               <div className="tt-vignette" />
               <div className="tt-tap-zone" onClick={tap} />
@@ -282,12 +290,48 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
                 <span className="tt-sound-marquee">♪ Original Audio · {t.artist.name} — {t.title} ({t.genre})</span>
               </div>
 
-              {isActive && <div className="tt-progress"><i style={{ width: `${progress}%` }} /></div>}
+              {isActive && <Seekbar progress={progress} />}
             </section>
           )
         })}
       </div>
       {sheets}
+    </div>
+  )
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/** Scrubbable progress line: tap or drag to jump forward/back. Shows time while dragging. */
+function Seekbar({ progress }: { progress: number }) {
+  const [drag, setDrag] = useState<number | null>(null)
+  const [dur, setDur] = useState(0)
+  const video = (el: HTMLElement) => el.closest('.tt-slide')?.querySelector('video') ?? null
+  const at = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
+  }
+  const pct = drag != null ? drag * 100 : progress
+  return (
+    <div className={`tt-seek ${drag != null ? 'dragging' : ''}`} role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}
+      onClick={e => e.stopPropagation()}
+      onPointerDown={e => {
+        e.stopPropagation()
+        const v = video(e.currentTarget)
+        if (!v?.duration || !isFinite(v.duration)) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setDur(v.duration); setDrag(at(e))
+      }}
+      onPointerMove={e => { if (drag != null) setDrag(at(e)) }}
+      onPointerUp={e => {
+        if (drag == null) return
+        const v = video(e.currentTarget)
+        if (v?.duration) v.currentTime = Math.min(at(e) * v.duration, v.duration - 0.5)
+        setDrag(null)
+      }}
+      onPointerCancel={() => setDrag(null)}>
+      {drag != null && <span className="tt-seek-time">{clock(drag * dur)} / {clock(dur)}</span>}
+      <div className="tt-seek-track"><i style={{ width: `${pct}%` }} /><b style={{ left: `${pct}%` }} /></div>
     </div>
   )
 }
