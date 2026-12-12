@@ -354,4 +354,4 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .tt-art{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:88%;max-height:54%;width:auto;height:auto;
   border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);transition:transform 8s ease-out}
 .tt-art.zoom,.tt-slide.is-playing .tt-art{transform:translate(-50%,-50%) scale(1.04)}
-@media (min-width:900px){.tt-art{max-height:62%}}
+@media (min-width:761px){.tt-art{max-width:calc(100% - 150px);max-height:56%;top:42%}}
