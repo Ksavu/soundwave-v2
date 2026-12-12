@@ -231,7 +231,7 @@ export default function Reels({ initial, userId, feedOffset = initial.length, mo
                 ? <ReelVideo track={t} active={isActive} muted={muted} userId={userId} playing={isPlaying}
                     onProgress={isActive ? setProgress : undefined} onPlayingChange={isActive ? setPlaying : undefined} showViz={variant === 'page'}
                     onEnded={playlist ? () => { if (isActive) go(1) } : undefined} />
-                : <div className="reel-media">{poster && <img className="tt-bg" src={poster} alt="" />}</div>}
+                : <div className="reel-media">{poster && <><img className="tt-bg tt-blur" src={poster} alt="" /><img className="tt-art" src={poster} alt="" /></>}</div>}
               <div className="tt-vignette" />
               <div className="tt-tap-zone" onClick={tap} />
               {!t.locked && <div className="tt-center-play" aria-hidden>▶</div>}

@@ -129,7 +129,7 @@ h3{font-size:16px;font-weight:750;margin:0}
 .tt-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 8s ease-out}
 .tt-bg.zoom,.tt-slide.is-playing .tt-bg{transform:scale(1.07)}
 .tt-ph{display:grid;place-items:center;font-size:60px;background:linear-gradient(140deg,#2a2550,#4b2d60)}
-.tt-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tt-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .reel-viz{position:absolute;left:0;right:0;bottom:22%;height:14%;width:100%;pointer-events:none;opacity:.55;z-index:1}
 .tt-vignette{position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(5,6,8,.62) 0%,rgba(5,6,8,0) 28%),linear-gradient(0deg,rgba(5,6,8,.94) 0%,rgba(5,6,8,.35) 36%,rgba(5,6,8,0) 62%)}
@@ -347,3 +347,11 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .albums-row img,.albums-row .ph{width:100%;aspect-ratio:1;border-radius:14px;object-fit:cover;background:var(--charcoal);display:grid;place-items:center;font-size:32px}
 .albums-row small{color:var(--text3);font-weight:500}
 @media (max-width:560px){.album-head img,.album-head .ph{width:100%;height:auto;aspect-ratio:1}}
+
+/* Full artwork, never cropped: blurred copy fills the screen, the real cover sits on top at its own shape */
+.tt-bg.tt-blur{filter:blur(28px) brightness(.55) saturate(1.2);transform:scale(1.15)}
+.tt-slide.is-playing .tt-bg.tt-blur{transform:scale(1.15)}
+.tt-art{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:88%;max-height:54%;width:auto;height:auto;
+  border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);transition:transform 8s ease-out}
+.tt-art.zoom,.tt-slide.is-playing .tt-art{transform:translate(-50%,-50%) scale(1.04)}
+@media (min-width:900px){.tt-art{max-height:62%}}

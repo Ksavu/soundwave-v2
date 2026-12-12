@@ -70,7 +70,8 @@ export default function ReelVideo({ track, active, muted, userId, playing, onPro
 
   return (
     <div className="reel-media">
-      {audioOnly && poster && <img className={`tt-bg ${playing ? 'zoom' : ''}`} src={poster} alt={`${track.title} artwork`} />}
+      {poster && <img className="tt-bg tt-blur" src={poster} alt="" aria-hidden />}
+      {audioOnly && poster && <img className={`tt-art ${playing ? 'zoom' : ''}`} src={poster} alt={`${track.title} artwork`} />}
       {audioOnly && !poster && <div className="tt-bg tt-ph">♪</div>}
       {showViz && audioOnly && !track.locked && active && <Visualizer className="reel-viz" style={track.visual_style ?? 'bars'} color={track.visual_color ?? '#a27cff'} playing={playing} />}
       {src && (
