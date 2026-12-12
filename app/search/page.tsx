@@ -18,6 +18,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="eyebrow">Find your sound</div>
       <h1>Search{term && <>: “{term}”</>}</h1>
+      <form action="/search" className="search-page-form">
+        <input name="q" defaultValue={q} placeholder="Songs, artists, genres…" aria-label="Search" autoFocus={!term} />
+        <button className="btn primary">Search</button>
+      </form>
       <div className="two-col" style={{ marginTop: 18 }}>
         <section className="glass-card">
           <h3 style={{ marginBottom: 8 }}>Songs ({tracks?.length ?? 0})</h3>

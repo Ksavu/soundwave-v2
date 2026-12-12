@@ -459,3 +459,15 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 @media (max-width:760px) and (hover:none){
   .reel-card .tt-stage{overflow-y:hidden}
 }
+/* Phone top bar: search becomes an icon (opens /search), Genres icon-only — nothing overlaps */
+.show-sm{display:none}
+.search-page-form{display:flex;gap:8px;max-width:560px;margin:14px 0 4px}.search-page-form input{flex:1}
+@media (max-width:760px){
+  .topbar .search-wrap{display:none}
+  .show-sm{display:inline-flex}
+  .topbar{justify-content:space-between}
+  .top-actions{gap:6px}
+  .top-actions .btn.tiny{padding:7px 10px;font-size:13px}
+}
+@media (max-width:380px){.hide-xs{display:none}}
+.top-actions .show-sm{font-size:17px;line-height:1}

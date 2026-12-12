@@ -64,14 +64,15 @@ export default function AppShell({ children, user, points, genres, totalGenres }
 
       <div className="main">
         <header className="topbar">
-          <Link href="/" className="mobile-brand"><img src="/icon.svg" alt="" width={30} height={30} />vt<span>.</span></Link>
+          <Link href="/" className="mobile-brand"><img src="/icon.svg" alt="Votune" width={30} height={30} /><b className="hide-xs">vt<span>.</span></b></Link>
           <form className="search-wrap" onSubmit={e => { e.preventDefault(); if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`) }}>
             <span className="search-ico">⌕</span>
             <input className="search-input" value={q} onChange={e => setQ(e.target.value)} placeholder="Search songs, artists, genres…" aria-label="Search" />
           </form>
           <div className="top-actions">
+            <Link href="/search" className="btn tiny show-sm" aria-label="Search">⌕</Link>
             <InstallApp />
-            <button className="btn tiny" onClick={() => setGenreOpen(true)}>☷ Genres<span className="hide-sm"> ({genres.length === totalGenres ? 'All' : genres.length})</span></button>
+            <button className="btn tiny" onClick={() => setGenreOpen(true)} aria-label="Genres">☷<span className="hide-sm"> Genres ({genres.length === totalGenres ? 'All' : genres.length})</span></button>
             {user ? <>
               <Link href="/rewards" className="wp-pill hide-sm">★ {(points ?? 0).toLocaleString()} TP</Link>
               <Link href="/upload" className="btn tiny primary" aria-label="Upload">＋<span className="hide-sm"> Upload</span></Link>
