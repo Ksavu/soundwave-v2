@@ -471,3 +471,28 @@ video.audio-only{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 }
 @media (max-width:380px){.hide-xs{display:none}}
 .top-actions .show-sm{font-size:17px;line-height:1}
+/* Seek line on desktop too: lifted off the edge, thicker, handle always visible */
+.tt-seek{height:36px;bottom:6px;align-items:center;padding:0 18px}
+.tt-seek-track{height:5px;border-radius:5px;background:rgba(255,255,255,.28)}
+.tt-seek-track i{border-radius:5px}
+.tt-seek-track b{transform:translateY(-50%) scale(1);width:14px;height:14px;margin-left:-7px}
+.tt-seek:hover .tt-seek-track,.tt-seek.dragging .tt-seek-track{height:7px}
+.tt-seek:hover .tt-seek-track b,.tt-seek.dragging .tt-seek-track b{transform:translateY(-50%) scale(1.25)}
+.tt-seek-time{bottom:32px}
+.tt-caption{margin-bottom:36px}
+.reel-card .tt-caption{margin-bottom:32px}
+/* Phone: Discover card sized to what's left of the screen under the intro, so it fits without scrolling */
+@media (max-width:760px){
+  .reel-card{height:clamp(380px,calc(100dvh - var(--top) - var(--mnav) - var(--safe) - 300px),520px);min-height:0}
+  .reel-card .tt-actions{top:108px}
+  .reel-card .tt-arrows{top:50px}
+  .reel-card .tt-arrows .arrow-circle{width:30px;height:30px}
+}
+@media (max-width:760px){.lead{font-size:14px;margin:6px 0 0}.home-layout{margin-top:14px}}
+@media (max-width:760px){
+  .reel-card .tt-arrows{left:10px;right:auto;top:42%;transform:translateY(-50%)}
+  .reel-card .tt-actions{top:64px;gap:4px}
+  .reel-card .tt-act-circle{width:34px;height:34px;font-size:14px}
+  .reel-card .tt-act-btn{font-size:10px;gap:1px}
+  .reel-card .tt-art{max-width:calc(100% - 112px);max-height:46%;top:36%}
+}
