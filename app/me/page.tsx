@@ -8,7 +8,7 @@ import { POINTS, level } from '@/lib/types'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Me' }
 
-const LABEL: Record<string, string> = { follow: 'subscribed to you', like: 'liked your track', comment: 'commented on your track' }
+const LABEL: Record<string, string> = { follow: 'subscribed to you', like: 'liked your track', comment: 'commented on your track', post: 'posted in Community', reply: 'replied to a Community post' }
 
 export default async function MePage() {
   const { sb, user, profile } = await getSessionProfile()
@@ -45,7 +45,7 @@ export default async function MePage() {
         {(notes ?? []).map(n => {
           const actor = (n.actor as unknown as { handle: string } | null)?.handle
           return (
-            <Link key={n.id} href={n.type === 'follow' ? `/@${actor}` : `/t/${n.target_id}`} className={`list-row ${n.read ? '' : 'unread'}`}>
+            <Link key={n.id} href={n.type === 'follow' ? `/@${actor}` : n.type === 'post' || n.type === 'reply' ? `/post/${n.target_id}` : `/t/${n.target_id}`} className={`list-row ${n.read ? '' : 'unread'}`}>
               <b>@{actor}</b>&nbsp;{LABEL[n.type] ?? n.type}
             </Link>
           )
